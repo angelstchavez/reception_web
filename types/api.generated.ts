@@ -4,6 +4,43 @@
  */
 
 export interface paths {
+    "/auth/check-academic-duplicate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Verificar posibles estudiantes duplicados
+         * @description Comprueba si ya existe un estudiante con coincidencias en el nombre completo o el correo institucional.
+         */
+        post: operations["check_academic_duplicate_auth_check_academic_duplicate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/register-academic": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Register Academic */
+        post: operations["register_academic_auth_register_academic_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/register": {
         parameters: {
             query?: never;
@@ -146,6 +183,26 @@ export interface paths {
          * @description `photo_key` debe venir de una respuesta previa de POST /uploads. Este endpoint no verifica que la clave realmente se haya subido — confía en que quien llama pasa una clave que acaba de recibir.
          */
         patch: operations["set_own_photo_users_me_photo_patch"];
+        trace?: never;
+    };
+    "/users/me/subject-groups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Consultar las materias y grupos propios
+         * @description Retorna las materias y grupos asociados al usuario autenticado. Disponible para estudiantes y profesores.
+         */
+        get: operations["get_own_subject_groups_users_me_subject_groups_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/users/visitors": {
@@ -1552,6 +1609,65 @@ export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         /**
+         * AcademicDuplicateCheckRequest
+         * @description Datos académicos utilizados para comprobar posibles duplicados.
+         */
+        AcademicDuplicateCheckRequest: {
+            /** Full Name */
+            full_name: string;
+            /**
+             * Email
+             * Format: email
+             */
+            email: string;
+            /**
+             * Role
+             * @default student
+             * @constant
+             */
+            role: "student";
+        };
+        /**
+         * AcademicDuplicateCheckResponse
+         * @description Resultado de la comprobación de duplicidad académica.
+         */
+        AcademicDuplicateCheckResponse: {
+            /** Is Duplicate */
+            is_duplicate: boolean;
+            /** Matched Fields */
+            matched_fields?: string[];
+            /** Message */
+            message: string;
+        };
+        /** AcademicRegister */
+        AcademicRegister: {
+            /**
+             * Email
+             * Format: email
+             */
+            email: string;
+            /** Full Name */
+            full_name: string;
+            /** Password */
+            password: string;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "student" | "professor";
+            /** Subjects */
+            subjects: components["schemas"]["AcademicSubjectGroup"][];
+        };
+        /** AcademicSubjectGroup */
+        AcademicSubjectGroup: {
+            /** Subject Code */
+            subject_code: string;
+            /** Subject Name */
+            subject_name: string;
+            /** Group Code */
+            group_code: string;
+        };
+        /**
          * AcademicTermCreate
          * @description Payload para crear un Período Académico. `end_date` debe ser posterior a `start_date`.
          */
@@ -1837,6 +1953,12 @@ export interface components {
         BleAttendanceListCreate: {
             /** Name */
             name: string;
+            /** Subject Code */
+            subject_code: string;
+            /** Subject Name */
+            subject_name: string;
+            /** Group Code */
+            group_code: string;
         };
         /** BleAttendanceListDetail */
         BleAttendanceListDetail: {
@@ -1847,6 +1969,12 @@ export interface components {
             id: string;
             /** Name */
             name: string;
+            /** Subject Code */
+            subject_code?: string | null;
+            /** Subject Name */
+            subject_name?: string | null;
+            /** Group Code */
+            group_code?: string | null;
             /**
              * Created At
              * Format: date-time
@@ -1868,6 +1996,12 @@ export interface components {
             id: string;
             /** Name */
             name: string;
+            /** Subject Code */
+            subject_code?: string | null;
+            /** Subject Name */
+            subject_name?: string | null;
+            /** Group Code */
+            group_code?: string | null;
             /**
              * Created At
              * Format: date-time
@@ -3340,6 +3474,72 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    check_academic_duplicate_auth_check_academic_duplicate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AcademicDuplicateCheckRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AcademicDuplicateCheckResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    register_academic_auth_register_academic_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AcademicRegister"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     register_auth_register_post: {
         parameters: {
             query?: never;
@@ -3645,6 +3845,33 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
+            };
+        };
+    };
+    get_own_subject_groups_users_me_subject_groups_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AcademicSubjectGroup"][];
+                };
+            };
+            /** @description Quien llama no es estudiante ni profesor */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
