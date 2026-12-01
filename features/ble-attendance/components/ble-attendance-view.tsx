@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Bluetooth } from "lucide-react";
 import { useForm } from "react-hook-form";
 
@@ -31,12 +31,15 @@ export function BleAttendanceView() {
   const createForm = useForm<{ name: string; schedule_block_id: string }>({ defaultValues: { name: "", schedule_block_id: "" } });
   const studentForm = useForm<{ student_id: string }>({ defaultValues: { student_id: "" } });
 
-  const columns: DataTableColumns<BleAttendanceListSummary> = [
-    { id: "name", header: "Nombre", cell: ({ row }) => <button className="font-medium underline-offset-4 hover:underline" onClick={() => setDetailId(row.original.id)}>{row.original.name}</button> },
-    { id: "subject", header: "Materia", cell: ({ row }) => row.original.subject_code ?? "—" },
-    { id: "attended", header: "Asistentes", cell: ({ row }) => row.original.total_attended },
-    { id: "created", header: "Creado", cell: ({ row }) => formatDateTime(row.original.created_at) },
-  ];
+  const columns = useMemo<DataTableColumns<BleAttendanceListSummary>>(
+    () => [
+      { id: "name", header: "Nombre", cell: ({ row }) => <button className="font-medium underline-offset-4 hover:underline" onClick={() => setDetailId(row.original.id)}>{row.original.name}</button> },
+      { id: "subject", header: "Materia", cell: ({ row }) => row.original.subject_code ?? "—" },
+      { id: "attended", header: "Asistentes", cell: ({ row }) => row.original.total_attended },
+      { id: "created", header: "Creado", cell: ({ row }) => formatDateTime(row.original.created_at) },
+    ],
+    [],
+  );
 
   async function onCreate(values: { name: string; schedule_block_id: string }) {
     try {

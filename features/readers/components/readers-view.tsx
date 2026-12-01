@@ -16,7 +16,7 @@ import type { ReaderRead } from "@/types";
 import { useReaders } from "../hooks/use-readers";
 import { useToggleReader } from "../hooks/use-toggle-reader";
 import { ReaderFormSheet } from "./reader-form-sheet";
-import { ReadersTable } from "./readers-table";
+import { buildReaderColumns, ReadersTable } from "./readers-table";
 import { ReadersToolbar } from "./readers-toolbar";
 
 const PAGE_SIZES = [25, 50, 100, 200] as const;
@@ -54,6 +54,17 @@ export function ReadersView() {
     });
   }, [data, debounced, operation, status]);
 
+  const columns = useMemo(
+    () =>
+      buildReaderColumns({
+        onEdit: (r) => {
+          setEditing(r);
+          setSheetOpen(true);
+        },
+        onToggle: setConfirm,
+      }),
+    [],
+  );
   const hasNext = (data?.length ?? 0) === size;
 
   return (
@@ -68,14 +79,17 @@ export function ReadersView() {
         onOperationChange={setOperation}
         status={status}
         onStatusChange={setStatus}
-        onCreate={() => { setEditing(null); setSheetOpen(true); }}
+        onCreate={() => {
+          setEditing(null);
+          setSheetOpen(true);
+        }}
       />
 
       {isLoading && !data ? <TableSkeleton rows={8} columns={10} /> : error ? <ErrorState error={error} onRetry={() => mutate()} /> : filtered.length === 0 ? (
         <EmptyState icon={<Radio className="size-6 text-muted-foreground" />} title="Sin lectores" description="No hay lectores para los filtros actuales." />
       ) : (
         <>
-          <ReadersTable data={filtered} onEdit={(r) => { setEditing(r); setSheetOpen(true); }} onToggle={(r) => setConfirm(r)} />
+          <ReadersTable data={filtered} columns={columns} />
           <DataTablePagination page={page} pageSize={size} hasNext={hasNext} onPageChange={(p) => setUrlState({ page: p })} onPageSizeChange={(s) => setUrlState({ size: s, page: 1 })} />
         </>
       )}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { UsersRound } from "lucide-react";
 import { useForm } from "react-hook-form";
 
@@ -33,19 +33,47 @@ export function GroupsView() {
   const toggle = useToggleGroup();
   const form = useForm<FormValues>({ defaultValues: { academic_term_id: "", subject_id: "", teacher_id: "", section_label: "" } });
 
-  const columns: DataTableColumns<GroupRead> = [
-    { id: "section", header: "Sección", cell: ({ row }) => <span className="font-medium">{row.original.section_label}</span> },
-    { id: "subject", header: "Materia", cell: ({ row }) => row.original.subject_id.slice(0, 8) },
-    { id: "teacher", header: "Docente", cell: ({ row }) => row.original.teacher_id.slice(0, 8) },
-    { id: "term", header: "Periodo", cell: ({ row }) => row.original.academic_term_id.slice(0, 8) },
-    { id: "active", header: "Activo", cell: ({ row }) => <ActiveBadge isActive={row.original.is_active} /> },
-    { id: "actions", header: "", cell: ({ row }) => (
-      <div className="flex gap-2">
-        <Button size="sm" variant="outline" onClick={() => { setEditing(row.original); form.reset({ academic_term_id: row.original.academic_term_id, subject_id: row.original.subject_id, teacher_id: row.original.teacher_id, section_label: row.original.section_label }); setOpen(true); }}>Editar</Button>
-        <Button size="sm" variant={row.original.is_active ? "destructive" : "secondary"} onClick={() => setConfirm(row.original)}>{row.original.is_active ? "Desactivar" : "Activar"}</Button>
-      </div>
-    ) },
-  ];
+  const columns = useMemo<DataTableColumns<GroupRead>>(
+    () => [
+      { id: "section", header: "Sección", cell: ({ row }) => <span className="font-medium">{row.original.section_label}</span> },
+      { id: "subject", header: "Materia", cell: ({ row }) => row.original.subject_id.slice(0, 8) },
+      { id: "teacher", header: "Docente", cell: ({ row }) => row.original.teacher_id.slice(0, 8) },
+      { id: "term", header: "Periodo", cell: ({ row }) => row.original.academic_term_id.slice(0, 8) },
+      { id: "active", header: "Activo", cell: ({ row }) => <ActiveBadge isActive={row.original.is_active} /> },
+      {
+        id: "actions",
+        header: "",
+        cell: ({ row }) => (
+          <div className="flex gap-2">
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => {
+                setEditing(row.original);
+                form.reset({
+                  academic_term_id: row.original.academic_term_id,
+                  subject_id: row.original.subject_id,
+                  teacher_id: row.original.teacher_id,
+                  section_label: row.original.section_label,
+                });
+                setOpen(true);
+              }}
+            >
+              Editar
+            </Button>
+            <Button
+              size="sm"
+              variant={row.original.is_active ? "destructive" : "secondary"}
+              onClick={() => setConfirm(row.original)}
+            >
+              {row.original.is_active ? "Desactivar" : "Activar"}
+            </Button>
+          </div>
+        ),
+      },
+    ],
+    [form],
+  );
 
   async function onSubmit(values: FormValues) {
     const payload = { academic_term_id: values.academic_term_id.trim(), subject_id: values.subject_id.trim(), teacher_id: values.teacher_id.trim(), section_label: values.section_label.trim() };

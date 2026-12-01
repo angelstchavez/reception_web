@@ -41,18 +41,10 @@ export function buildReaderColumns({
 
 export function ReadersTable({
   data,
-  onEdit,
-  onToggle,
+  columns,
 }: {
   data: ReaderRead[];
-  onEdit: (reader: ReaderRead) => void;
-  onToggle: (reader: ReaderRead) => void;
+  columns: DataTableColumns<ReaderRead>;
 }) {
-  return (
-    <DataTable
-      columns={buildReaderColumns({ onEdit, onToggle })}
-      data={data}
-      emptyMessage="No hay lectores para los filtros actuales."
-    />
-  );
+  return <DataTable columns={columns} data={data} emptyMessage="No hay lectores para los filtros actuales." />;
 }

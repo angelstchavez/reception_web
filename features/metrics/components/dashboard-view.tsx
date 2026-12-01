@@ -75,9 +75,11 @@ export function DashboardView() {
     setUrlState({ range: p, from: r.from, to: r.to });
   };
 
-  const access = useAccessMetrics(range, { refreshInterval: 30_000 });
-  const vehicles = useVehicleMetrics(range, { refreshInterval: 60_000 });
-  const attendance = useAttendanceMetrics(range, { refreshInterval: 60_000 });
+  const live = preset === "today";
+  const refreshInterval = live ? 60_000 : undefined;
+  const access = useAccessMetrics(range, { refreshInterval });
+  const vehicles = useVehicleMetrics(range, { refreshInterval });
+  const attendance = useAttendanceMetrics(range, { refreshInterval });
 
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
   useEffect(() => {

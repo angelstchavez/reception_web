@@ -17,7 +17,10 @@ import type { AccessPointRead } from "@/types";
 import { useAccessPoints } from "../hooks/use-access-points";
 import { useToggleAccessPoint } from "../hooks/use-toggle-access-point";
 import { AccessPointFormSheet } from "./access-point-form-sheet";
-import { AccessPointsTable } from "./access-points-table";
+import {
+  AccessPointsTable,
+  buildAccessPointColumns,
+} from "./access-points-table";
 import { AccessPointsToolbar } from "./access-points-toolbar";
 
 const PAGE_SIZES = [25, 50, 100, 200] as const;
@@ -44,6 +47,18 @@ export function AccessPointsView() {
   const readersById = useMemo(() => new Map((readers.data ?? []).map((r) => [r.id, r])), [readers.data]);
 
   const filtered = useMemo(() => (data ?? []).filter((ap) => type === "all" || ap.point_type === type), [data, type]);
+  const columns = useMemo(
+    () =>
+      buildAccessPointColumns({
+        readersById,
+        onEdit: (ap) => {
+          setEditing(ap);
+          setSheetOpen(true);
+        },
+        onToggle: setConfirm,
+      }),
+    [readersById],
+  );
   const hasNext = (data?.length ?? 0) === size;
 
   return (
@@ -54,14 +69,17 @@ export function AccessPointsView() {
         onIsActiveChange={(v) => setUrlState({ active: v === "all" ? undefined : v, page: 1 })}
         pointType={type}
         onPointTypeChange={setType}
-        onCreate={() => { setEditing(null); setSheetOpen(true); }}
+        onCreate={() => {
+          setEditing(null);
+          setSheetOpen(true);
+        }}
       />
 
       {isLoading && !data ? <TableSkeleton rows={8} columns={8} /> : error ? <ErrorState error={error} onRetry={() => mutate()} /> : filtered.length === 0 ? (
         <EmptyState icon={<DoorOpen className="size-6 text-muted-foreground" />} title="Sin puntos de acceso" description="No hay puntos de acceso para los filtros actuales." />
       ) : (
         <>
-          <AccessPointsTable data={filtered} readersById={readersById} onEdit={(ap) => { setEditing(ap); setSheetOpen(true); }} onToggle={setConfirm} />
+          <AccessPointsTable data={filtered} columns={columns} />
           <DataTablePagination page={page} pageSize={size} hasNext={hasNext} onPageChange={(p) => setUrlState({ page: p })} onPageSizeChange={(s) => setUrlState({ size: s, page: 1 })} />
         </>
       )}
