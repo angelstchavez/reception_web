@@ -61,12 +61,12 @@ export function AppSidebar({
       <div className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
         <div className="absolute inset-0 bg-background dark:bg-[oklch(0.1_0.006_145)]" />
         <div
-          className="absolute inset-0 opacity-100 dark:opacity-55"
+          className="absolute inset-0 hidden dark:block dark:opacity-55"
           style={{ maskImage: FADE, WebkitMaskImage: FADE }}
         >
           <VolcanicOliveBackground vignette={false} grain={false} />
         </div>
-        <div className="absolute inset-0 dark:bg-[linear-gradient(to_bottom,transparent_45%,oklch(0.07_0.004_145)_100%)]" />
+        <div className="absolute inset-0 hidden dark:block dark:bg-[linear-gradient(to_bottom,transparent_45%,oklch(0.07_0.004_145)_100%)]" />
       </div>
 
       <div className="relative z-10 flex h-full w-full flex-col">

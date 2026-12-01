@@ -93,17 +93,17 @@
   --chart-neutral: oklch(0.65 0 0);
 
   /* === FONDO "VOLCANIC" (tonos del verde primario, matiz 145) ===
-     Modo claro: lavado menta muy suave; el color vive en brillo y puntos. */
-  --volcano-0: oklch(0.9 0.1 145);
-  --volcano-1: oklch(0.92 0.09 145);
-  --volcano-2: oklch(0.9 0.12 145);
-  --volcano-3: oklch(0.94 0.06 145);
-  --volcano-4: oklch(0.97 0.03 145);
-  --volcano-5: oklch(0.99 0.01 145);
-  --volcano-sheen: oklch(1 0 0 / 0.55);
-  --volcano-glow: oklch(0.72 0.17 145 / 0.22);
-  --volcano-dot-a: oklch(0.45 0.18 145 / 0.3);
-  --volcano-dot-b: oklch(0.45 0.18 145 / 0.18);
+     Modo claro: neutro, sin tinte verde; el modo oscuro conserva el volcanic. */
+  --volcano-0: oklch(0.985 0 0);
+  --volcano-1: oklch(0.975 0 0);
+  --volcano-2: oklch(0.965 0 0);
+  --volcano-3: oklch(0.955 0 0);
+  --volcano-4: oklch(0.945 0 0);
+  --volcano-5: oklch(0.935 0 0);
+  --volcano-sheen: oklch(1 0 0 / 0);
+  --volcano-glow: oklch(1 0 0 / 0);
+  --volcano-dot-a: oklch(0.5 0 0 / 0.06);
+  --volcano-dot-b: oklch(0.5 0 0 / 0.03);
 
   --radius: 0.625rem;
 
