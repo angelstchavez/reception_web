@@ -1,62 +1,76 @@
 import type { Role } from "@/types";
 
-export const ROUTE_ACCESS = {
-  "/dashboard": ["admin"],
-  "/reports": ["admin", "coordinador"],
-  "/events": ["admin", "guard"],
-  "/users": ["admin"],
-  "/visitors": ["admin", "guard"],
-  "/access-points": ["admin"],
-  "/readers": ["admin"],
-  "/vehicles": ["admin", "guard"],
-  "/vehicle-access": ["admin", "guard"],
-  "/academic": ["admin", "coordinador"],
-  "/groups": ["admin", "coordinador"],
-  "/enrollments": ["admin", "coordinador"],
-  "/attendance": ["admin", "coordinador", "guard", "professor"],
-  "/ble-attendance": ["admin", "professor"],
-  "/profile": ["admin", "coordinador", "guard", "professor", "student", "visitor"],
-} as const satisfies Record<string, readonly Role[]>;
+/**
+ * Única fuente de verdad de los roles del panel web.
+ *
+ * El panel es administrativo: `admin` entra a todo y `coordinador` solo a la gestión
+ * académica y a los reportes de asistencia. El resto de roles (guardia, profesor,
+ * estudiante, visitante) trabajan en la app móvil y no tienen sesión web.
+ * Una ruta privada que no figure aquí queda reservada a `admin` (ver `canAccess`).
+ */
+export const WEB_ROLES = ["admin", "coordinador"] as const satisfies readonly Role[];
 
-export function homeForRole(role: Role): string {
-  if (role === "admin") return "/dashboard";
-  if (role === "guard") return "/events";
-  if (role === "coordinador") return "/academic";
-  if (role === "professor") return "/attendance";
-  return "/sin-acceso";
-}
-
-export function canAccess(role: Role, pathname: string): boolean {
-  const entry = Object.entries(ROUTE_ACCESS).find(
-    ([prefix]) => pathname === prefix || pathname.startsWith(`${prefix}/`),
-  );
-  return entry ? (entry[1] as readonly Role[]).includes(role) : false;
+export function isWebRole(role: Role): boolean {
+  return (WEB_ROLES as readonly Role[]).includes(role);
 }
 
 export type NavGroup = "Operación" | "Catálogo" | "Académico" | "Análisis";
 
-export const NAV_ITEMS = [
-  { title: "Dashboard", url: "/dashboard", icon: "LayoutDashboard", group: "Operación", roles: ["admin"] },
-  { title: "Eventos de acceso", url: "/events", icon: "ListChecks", group: "Operación", roles: ["admin", "guard"] },
-  { title: "Acceso vehicular", url: "/vehicle-access", icon: "ScanLine", group: "Operación", roles: ["admin", "guard"] },
-  { title: "Visitantes", url: "/visitors", icon: "UserPlus", group: "Operación", roles: ["admin", "guard"] },
+type RouteRule = {
+  readonly prefix: string;
+  readonly roles: readonly Role[];
+  /** Si existe, la ruta aparece en el menú lateral. */
+  readonly nav?: { readonly title: string; readonly icon: string; readonly group: NavGroup };
+};
 
-  { title: "Usuarios", url: "/users", icon: "UsersRound", group: "Catálogo", roles: ["admin"] },
-  { title: "Vehículos", url: "/vehicles", icon: "Car", group: "Catálogo", roles: ["admin", "guard"] },
-  { title: "Puntos de acceso", url: "/access-points", icon: "DoorOpen", group: "Catálogo", roles: ["admin"] },
-  { title: "Lectores", url: "/readers", icon: "Radio", group: "Catálogo", roles: ["admin"] },
+const ADMIN: readonly Role[] = ["admin"];
+const ADMIN_COORD: readonly Role[] = ["admin", "coordinador"];
 
-  { title: "Estructura académica", url: "/academic", icon: "GraduationCap", group: "Académico", roles: ["admin", "coordinador"] },
-  { title: "Grupos", url: "/groups", icon: "CalendarDays", group: "Académico", roles: ["admin", "coordinador"] },
-  { title: "Matrículas", url: "/enrollments", icon: "BookOpenCheck", group: "Académico", roles: ["admin", "coordinador"] },
-  { title: "Asistencia", url: "/attendance", icon: "ClipboardCheck", group: "Académico", roles: ["admin", "coordinador", "guard", "professor"] },
-  { title: "Asistencia BLE", url: "/ble-attendance", icon: "Bluetooth", group: "Académico", roles: ["admin", "professor"] },
+const ROUTES = [
+  { prefix: "/dashboard", roles: ADMIN, nav: { title: "Dashboard", icon: "LayoutDashboard", group: "Operación" } },
+  { prefix: "/events", roles: ADMIN, nav: { title: "Eventos de acceso", icon: "ListChecks", group: "Operación" } },
+  { prefix: "/vehicle-access", roles: ADMIN, nav: { title: "Acceso vehicular", icon: "ScanLine", group: "Operación" } },
+  { prefix: "/visitors", roles: ADMIN, nav: { title: "Visitantes", icon: "UserPlus", group: "Operación" } },
 
-  { title: "Reportes", url: "/reports", icon: "ChartNoAxesCombined", group: "Análisis", roles: ["admin", "coordinador"] },
-] as const satisfies ReadonlyArray<{
-  title: string;
-  url: string;
-  icon: string;
-  group: NavGroup;
-  roles: readonly Role[];
-}>;
+  { prefix: "/users", roles: ADMIN, nav: { title: "Usuarios", icon: "UsersRound", group: "Catálogo" } },
+  { prefix: "/vehicles", roles: ADMIN, nav: { title: "Vehículos", icon: "Car", group: "Catálogo" } },
+  { prefix: "/access-points", roles: ADMIN, nav: { title: "Puntos de acceso", icon: "DoorOpen", group: "Catálogo" } },
+  { prefix: "/readers", roles: ADMIN, nav: { title: "Lectores", icon: "Radio", group: "Catálogo" } },
+
+  { prefix: "/academic", roles: ADMIN_COORD, nav: { title: "Estructura académica", icon: "GraduationCap", group: "Académico" } },
+  { prefix: "/groups", roles: ADMIN_COORD, nav: { title: "Grupos", icon: "CalendarDays", group: "Académico" } },
+  { prefix: "/enrollments", roles: ADMIN_COORD, nav: { title: "Matrículas", icon: "BookOpenCheck", group: "Académico" } },
+  { prefix: "/attendance", roles: ADMIN_COORD, nav: { title: "Asistencia", icon: "ClipboardCheck", group: "Académico" } },
+  { prefix: "/ble-attendance", roles: ADMIN, nav: { title: "Asistencia BLE", icon: "Bluetooth", group: "Académico" } },
+
+  { prefix: "/reports", roles: ADMIN_COORD, nav: { title: "Reportes", icon: "ChartNoAxesCombined", group: "Análisis" } },
+
+  { prefix: "/profile", roles: ADMIN_COORD },
+] as const satisfies ReadonlyArray<RouteRule>;
+
+export const ROUTE_ACCESS: Record<string, readonly Role[]> = Object.fromEntries(
+  ROUTES.map((route) => [route.prefix, route.roles]),
+);
+
+export function homeForRole(role: Role): string {
+  if (role === "admin") return "/dashboard";
+  if (role === "coordinador") return "/academic";
+  return "/sin-acceso";
+}
+
+/**
+ * Default cerrado: una ruta privada que no está en la tabla solo la puede abrir `admin`,
+ * de modo que añadir una página nueva sin registrarla nunca la deja abierta a otros roles.
+ */
+export function canAccess(role: Role, pathname: string): boolean {
+  const rule = ROUTES.find(
+    ({ prefix }) => pathname === prefix || pathname.startsWith(`${prefix}/`),
+  );
+  return rule ? (rule.roles as readonly Role[]).includes(role) : role === "admin";
+}
+
+export const NAV_ITEMS = ROUTES.flatMap((route) =>
+  "nav" in route
+    ? [{ url: route.prefix, roles: route.roles, ...route.nav }]
+    : [],
+);

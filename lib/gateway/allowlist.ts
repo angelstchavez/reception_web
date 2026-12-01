@@ -17,6 +17,9 @@ const ACADEMIC_RESOURCES = [
   "classrooms",
 ] as const;
 
+// Solo rutas ADMINISTRATIVAS. Los flujos operativos y de autoservicio (escaneo de credencial,
+// ANPR, verificación manual, alta de visitantes, asistencia BLE del profesor, "mis vehículos",
+// "mis matrículas", "mis grupos") pertenecen a la app móvil y no se exponen por este gateway.
 export const ALLOWED_ROUTES: ReadonlyArray<AllowedRoute> = [
   // Auth
   r(["POST"], "auth/(login|refresh|logout)"),
@@ -25,15 +28,13 @@ export const ALLOWED_ROUTES: ReadonlyArray<AllowedRoute> = [
   // Uploads
   r(["POST"], "uploads"),
 
-  // Users / credentials / visitors
+  // Users / credentials
   r(["GET", "POST"], "users"),
-  r(["POST"], "users/visitors"),
   r(["GET"], `users/${ID}/card-credential`),
   r(["POST"], `card-credentials/${ID}/(block|revoke)`),
 
-  // Profile / self-service
+  // Profile (foto del propio administrador)
   r(["PATCH"], "users/me/photo"),
-  r(["GET"], "users/me/subject-groups"),
 
   // Access points and readers
   r(["GET", "POST"], "access-points"),
@@ -49,15 +50,11 @@ export const ALLOWED_ROUTES: ReadonlyArray<AllowedRoute> = [
 
   // Vehicles
   r(["GET", "POST"], "vehicles"),
-  r(["GET"], "vehicles/me"),
   r(["GET", "PATCH"], `vehicles/${ID}`),
   r(["POST"], `vehicles/${ID}/(activate|deactivate)`),
 
-  // Vehicle access
+  // Vehicle access (solo consulta de eventos; el escaneo ANPR y la verificación manual son de la app)
   r(["GET"], "vehicle-access"),
-  r(["POST"], "vehicle-access/anpr/scan"),
-  r(["GET"], "vehicle-access/manual-check/[^/]+"),
-  r(["POST"], "vehicle-access/manual-check"),
 
   // Academic structure
   ...ACADEMIC_RESOURCES.flatMap((res) => [
@@ -74,7 +71,6 @@ export const ALLOWED_ROUTES: ReadonlyArray<AllowedRoute> = [
   r(["PATCH"], `schedule-blocks/${ID}`),
   r(["POST"], `schedule-blocks/${ID}/(activate|deactivate)`),
   r(["GET", "POST"], "enrollments"),
-  r(["GET"], "enrollments/me"),
   r(["POST"], `enrollments/${ID}/deactivate`),
 
   // Attendance
@@ -85,10 +81,9 @@ export const ALLOWED_ROUTES: ReadonlyArray<AllowedRoute> = [
   r(["GET"], "class-attendance"),
   r(["GET"], "attendance-alerts"),
 
-  // BLE attendance
-  r(["GET", "POST"], "ble-attendance/lists"),
-  r(["GET", "PATCH"], `ble-attendance/lists/${ID}`),
-  r(["POST"], `ble-attendance/lists/${ID}/students`),
+  // BLE attendance (solo lectura para el administrador; las listas las crea el profesor en la app)
+  r(["GET"], "ble-attendance/lists"),
+  r(["GET"], `ble-attendance/lists/${ID}`),
 
   // Metrics
   r(["GET"], "metrics/(access|vehicles|attendance)"),

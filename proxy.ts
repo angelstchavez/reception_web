@@ -13,30 +13,17 @@ const SIN_ACCESO = "/sin-acceso";
 const PUBLIC_PATHS = ["/login", "/privacy", "/terms"] as const;
 
 function isPublicPath(pathname: string): boolean {
+  if (pathname === "/") return true; // landing pública
   return PUBLIC_PATHS.some(
     (p) => pathname === p || pathname.startsWith(`${p}/`),
   );
 }
 
+// Matcher invertido: TODA ruta es privada salvo las públicas y los recursos estáticos.
+// Así una página nueva nunca queda sin guarda de rol por olvidar registrarla aquí
+// (el default de `canAccess` para rutas no listadas es solo-admin).
 export const config = {
-  matcher: [
-    "/dashboard/:path*",
-    "/reports/:path*",
-    "/events/:path*",
-    "/users/:path*",
-    "/visitors/:path*",
-    "/access-points/:path*",
-    "/readers/:path*",
-    "/vehicles/:path*",
-    "/vehicle-access/:path*",
-    "/academic/:path*",
-    "/groups/:path*",
-    "/enrollments/:path*",
-    "/attendance/:path*",
-    "/ble-attendance/:path*",
-    "/profile/:path*",
-    "/sin-acceso",
-  ],
+  matcher: ["/((?!api/|_next/|login|privacy|terms|.*\\..*).*)"],
 };
 
 async function fetchMe(accessToken: string): Promise<UserRead | null> {

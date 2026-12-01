@@ -10,7 +10,8 @@ import { PageHeader } from "@/components/layout/page-header";
 import { UsersRound } from "lucide-react";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { useUrlState } from "@/hooks/use-url-state";
-import type { Role } from "@/types";
+import { CredentialDialog } from "@/features/credentials/components/credential-dialog";
+import type { Role, UserRead } from "@/types";
 
 import { useUsers } from "../hooks/use-users";
 import { CreateUserSheet } from "./create-user-sheet";
@@ -39,6 +40,7 @@ export function UsersView() {
   const [search, setSearch] = useState("");
   const debouncedSearch = useDebouncedValue(search, 300);
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [credentialUser, setCredentialUser] = useState<UserRead | null>(null);
 
   const { data, error, isLoading, mutate } = useUsers({
     role,
@@ -97,7 +99,7 @@ export function UsersView() {
         />
       ) : (
         <>
-          <UsersTable data={filtered} />
+          <UsersTable data={filtered} onCredential={setCredentialUser} />
           <DataTablePagination
             page={page}
             pageSize={size}
@@ -109,6 +111,10 @@ export function UsersView() {
       )}
 
       <CreateUserSheet open={sheetOpen} onOpenChange={setSheetOpen} />
+      <CredentialDialog
+        user={credentialUser}
+        onOpenChange={(open) => !open && setCredentialUser(null)}
+      />
     </div>
   );
 }

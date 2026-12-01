@@ -54,6 +54,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const logout = useCallback(async () => {
     try {
       await authService.logout();
+    } catch {
+      // La sesión se cierra en el cliente aunque el backend no responda: no se propaga el error.
     } finally {
       setUser(null);
     }

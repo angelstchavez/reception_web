@@ -14,6 +14,8 @@ export type UpstreamCall = {
   body?: UpstreamBody;
   accessToken?: string;
   contentType?: string | null;
+  /** IP del cliente real: el backend limita por IP y, sin esto, todos comparten la del gateway. */
+  forwardedFor?: string | null;
 };
 
 export async function callUpstream({
@@ -22,9 +24,11 @@ export async function callUpstream({
   body,
   accessToken,
   contentType,
+  forwardedFor,
 }: UpstreamCall): Promise<Response> {
   const headers = new Headers();
   if (accessToken) headers.set("Authorization", `Bearer ${accessToken}`);
+  if (forwardedFor) headers.set("X-Forwarded-For", forwardedFor);
   if (body !== undefined && body !== null) {
     if (contentType) {
       headers.set("Content-Type", contentType);
@@ -67,8 +71,9 @@ export async function callWithRefreshRetry(args: {
   accessToken: string;
   refreshToken?: string;
   contentType?: string | null;
+  forwardedFor?: string | null;
 }): Promise<{ response: Response; rotated?: TokenPair }> {
-  const { path, method, body, accessToken, refreshToken, contentType } = args;
+  const { path, method, body, accessToken, refreshToken, contentType, forwardedFor } = args;
 
   const first = await callUpstream({
     path,
@@ -76,6 +81,7 @@ export async function callWithRefreshRetry(args: {
     body,
     accessToken,
     contentType,
+    forwardedFor,
   });
   if (first.status !== 401 || !refreshToken) return { response: first };
 
@@ -88,6 +94,7 @@ export async function callWithRefreshRetry(args: {
     body,
     accessToken: rotated.access_token,
     contentType,
+    forwardedFor,
   });
   return { response: retried, rotated };
 }

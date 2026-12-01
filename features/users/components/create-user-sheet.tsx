@@ -7,6 +7,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Eye, EyeOff } from "lucide-react";
 import { useState } from "react";
 
+import { ConfirmDialog } from "@/components/data/confirm-dialog";
 import { Button } from "@/components/ui/button";
 import {
   Field,
@@ -44,6 +45,9 @@ import type { UserCreate } from "@/types";
 import { useCreateUser } from "../hooks/use-create-user";
 import { createUserSchema, type CreateUserInput } from "../schemas";
 
+// Roles con acceso amplio: crear una cuenta así es una operación sensible y pide confirmación.
+const PRIVILEGED_ROLES = ["admin", "coordinador"] as const;
+
 export function CreateUserSheet({
   open,
   onOpenChange,
@@ -53,6 +57,7 @@ export function CreateUserSheet({
 }) {
   const [showPassword, setShowPassword] = useState(false);
   const { trigger, isMutating } = useCreateUser();
+  const [pendingPayload, setPendingPayload] = useState<UserCreate | null>(null);
 
   const form = useForm<CreateUserInput>({
     resolver: zodResolver(createUserSchema),
@@ -72,7 +77,7 @@ export function CreateUserSheet({
     }
   }, [open, form]);
 
-  async function onSubmit(values: CreateUserInput) {
+  function onSubmit(values: CreateUserInput) {
     const payload: UserCreate = {
       full_name: values.full_name.trim(),
       email: values.email.trim().toLowerCase(),
@@ -83,6 +88,14 @@ export function CreateUserSheet({
         : {}),
     } as UserCreate;
 
+    if ((PRIVILEGED_ROLES as readonly string[]).includes(values.role)) {
+      setPendingPayload(payload);
+      return;
+    }
+    return submit(payload);
+  }
+
+  async function submit(payload: UserCreate) {
     try {
       const user = await trigger(payload);
       toast.add({
@@ -112,6 +125,7 @@ export function CreateUserSheet({
   }
 
   return (
+    <>
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent className="w-full sm:max-w-md">
         <form
@@ -234,5 +248,18 @@ export function CreateUserSheet({
         </form>
       </SheetContent>
     </Sheet>
+    <ConfirmDialog
+      open={pendingPayload !== null}
+      onOpenChange={(next) => !next && setPendingPayload(null)}
+      title="Crear cuenta con acceso amplio"
+      description={`Vas a crear una cuenta con rol ${pendingPayload ? ROLE_LABEL[pendingPayload.role as keyof typeof ROLE_LABEL] ?? pendingPayload.role : ""}. Esa cuenta podrá operar el panel con permisos elevados. La acción queda registrada con tu usuario.`}
+      confirmLabel="Crear cuenta"
+      destructive
+      onConfirm={async () => {
+        if (pendingPayload) await submit(pendingPayload);
+        setPendingPayload(null);
+      }}
+    />
+    </>
   );
 }

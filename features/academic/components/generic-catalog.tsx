@@ -123,7 +123,7 @@ export function GenericCatalog<T extends Item>({
 
       <ConfirmDialog open={Boolean(confirm)} onOpenChange={(o) => !o && setConfirm(null)}
         title={confirm?.is_active ? "Desactivar" : "Activar"}
-        description={confirm?.is_active ? "El registro quedará inactivo." : "El registro volverá a estar activo."}
+        description={confirm?.is_active ? "El registro quedará inactivo. Los registros que dependen de él (programas, materias, grupos, bloques de horario o matrículas) NO se desactivan automáticamente: revísalos antes de continuar." : "El registro volverá a estar activo."}
         confirmLabel={confirm?.is_active ? "Desactivar" : "Activar"}
         destructive={confirm?.is_active}
         onConfirm={async () => { if (confirm) await onToggle({ id: confirm.id, active: !confirm.is_active }); }} />

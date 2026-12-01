@@ -19,7 +19,7 @@ function initials(name: string | null | undefined, email: string): string {
     .join("");
 }
 
-export function buildUserColumns(): DataTableColumns<UserRead> {
+export function buildUserColumns(onCredential?: (user: UserRead) => void): DataTableColumns<UserRead> {
   return [
     {
       id: "user",
@@ -69,18 +69,31 @@ export function buildUserColumns(): DataTableColumns<UserRead> {
       id: "actions",
       header: "",
       cell: ({ row }) => (
-        <Button size="sm" variant="outline">
-          <Link href={`/events?user=${row.original.id}`}>Ver eventos</Link>
-        </Button>
+        <div className="flex justify-end gap-2">
+          <Button size="sm" variant="outline">
+            <Link href={`/events?user=${row.original.id}`}>Ver eventos</Link>
+          </Button>
+          {onCredential ? (
+            <Button size="sm" variant="outline" onClick={() => onCredential(row.original)}>
+              Credencial
+            </Button>
+          ) : null}
+        </div>
       ),
     },
   ];
 }
 
-export function UsersTable({ data }: { data: UserRead[] }) {
+export function UsersTable({
+  data,
+  onCredential,
+}: {
+  data: UserRead[];
+  onCredential?: (user: UserRead) => void;
+}) {
   return (
     <DataTable
-      columns={buildUserColumns()}
+      columns={buildUserColumns(onCredential)}
       data={data}
       emptyMessage="No hay usuarios para los filtros actuales."
     />

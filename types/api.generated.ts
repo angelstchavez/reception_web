@@ -225,6 +225,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/users/me/card-credential": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Emitir la credencial NFC del usuario autenticado cuando ya es elegible
+         * @description La foto de identidad y el liveness terminan después del login, así que el cliente móvil llama a este endpoint justo al completarlos. Retorna la credencial en bruto una sola vez; `card_credential` es null si la cuenta aún no es elegible o ya tiene una vigente.
+         */
+        post: operations["issue_my_card_credential_users_me_card_credential_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/users/{user_id}/card-credential": {
         parameters: {
             query?: never;
@@ -1420,6 +1440,146 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/attendance-sessions/{session_id}/lists": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Listar las listas de asistencia de una sesión de clase (admin, coordinador, o el docente del grupo) */
+        get: operations["list_attendance_lists_attendance_sessions__session_id__lists_get"];
+        put?: never;
+        /** Crear una lista de asistencia (inactiva) en una sesión de clase abierta (admin, o el docente del grupo) */
+        post: operations["create_attendance_list_attendance_sessions__session_id__lists_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/attendance-lists/active": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Listas de asistencia que el estudiante que llama puede buscar ahora mismo */
+        get: operations["list_active_lists_for_student_attendance_lists_active_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/attendance-lists/check-in": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Registrar la asistencia del estudiante que llama con el código de proximidad captado por Bluetooth
+         * @description 201 en un registro nuevo; 200 con already_registered=true cuando la entrada del estudiante a esta clase ya estaba registrada (repetición idempotente).
+         */
+        post: operations["check_in_attendance_lists_check_in_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/attendance-lists/{list_id}/activate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Activar una lista para que los estudiantes puedan registrarse (admin, o el docente del grupo) */
+        post: operations["activate_attendance_list_attendance_lists__list_id__activate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/attendance-lists/{list_id}/deactivate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Desactivar una lista: sin registros nuevos hasta que se active otra vez (admin, o el docente del grupo) */
+        post: operations["deactivate_attendance_list_attendance_lists__list_id__deactivate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/attendance-lists/{list_id}/finish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Finalizar una lista de forma definitiva; la asistencia registrada se conserva (admin, o el docente del grupo) */
+        post: operations["finish_attendance_list_attendance_lists__list_id__finish_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/attendance-lists/{list_id}/proximity-code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Código rotativo vigente que el dispositivo del docente debe emitir por Bluetooth (admin, o el docente del grupo) */
+        get: operations["get_proximity_code_attendance_lists__list_id__proximity_code_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/attendance-lists/{list_id}/roster": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Estudiantes matriculados y quiénes ya se registraron (admin, coordinador, o el docente del grupo) */
+        get: operations["get_roster_attendance_lists__list_id__roster_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/ble-attendance/lists": {
         parameters: {
             query?: never;
@@ -1883,6 +2043,39 @@ export interface components {
             exit_reader_id?: string | null;
         };
         /**
+         * ActiveAttendanceListRead
+         * @description Una lista que un estudiante puede buscar ahora mismo.
+         */
+        ActiveAttendanceListRead: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Class Session Id
+             * Format: uuid
+             */
+            class_session_id: string;
+            /**
+             * Schedule Block Id
+             * Format: uuid
+             */
+            schedule_block_id: string;
+            /**
+             * Group Id
+             * Format: uuid
+             */
+            group_id: string;
+            /**
+             * Subject Id
+             * Format: uuid
+             */
+            subject_id: string;
+        };
+        /**
          * AttendanceAlertRead
          * @description Representación pública de una única alerta de discrepancia de RF-17.
          */
@@ -1913,6 +2106,38 @@ export interface components {
              */
             detected_at: string;
         };
+        /**
+         * AttendanceCheckInRequest
+         * @description El código de proximidad que el dispositivo del estudiante captó del punto emisor del docente.
+         */
+        AttendanceCheckInRequest: {
+            /** Code */
+            code: string;
+        };
+        /**
+         * AttendanceCheckInResponse
+         * @description Resultado de un check-in. `already_registered` distingue una repetición de
+         *     un registro nuevo; `method`/`attendance_list_id` describen el evento que
+         *     cuenta (posiblemente una entrada NFC previa, que no tiene lista).
+         */
+        AttendanceCheckInResponse: {
+            event_type: components["schemas"]["ClassAttendanceEventType"];
+            /**
+             * Occurred On
+             * Format: date
+             */
+            occurred_on: string;
+            /**
+             * Scanned At
+             * Format: date-time
+             */
+            scanned_at: string;
+            method: components["schemas"]["AttendanceMethod"];
+            /** Attendance List Id */
+            attendance_list_id: string | null;
+            /** Already Registered */
+            already_registered: boolean;
+        };
         /** AttendanceDuration */
         AttendanceDuration: {
             /**
@@ -1923,6 +2148,63 @@ export interface components {
             /** Minutes */
             minutes: number;
         };
+        /**
+         * AttendanceListCreate
+         * @description Payload para crear una lista de asistencia (aún inactiva) dentro de una sesión de clase abierta.
+         */
+        AttendanceListCreate: {
+            /** Name */
+            name: string;
+        };
+        /**
+         * AttendanceListRead
+         * @description Representación pública de una AttendanceList.
+         */
+        AttendanceListRead: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Class Session Id
+             * Format: uuid
+             */
+            class_session_id: string;
+            /** Name */
+            name: string;
+            method: components["schemas"]["AttendanceMethod"];
+            status: components["schemas"]["AttendanceListStatus"];
+            /**
+             * Created By User Id
+             * Format: uuid
+             */
+            created_by_user_id: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Activated At */
+            activated_at: string | null;
+            /** Finished At */
+            finished_at: string | null;
+        };
+        /**
+         * AttendanceListStatus
+         * @description INACTIVE <-> ACTIVE pueden alternarse libremente a voluntad del docente;
+         *     FINISHED es terminal.
+         * @enum {string}
+         */
+        AttendanceListStatus: "inactive" | "active" | "finished";
+        /**
+         * AttendanceMethod
+         * @description El mecanismo que produjo un registro de asistencia. Se guarda como
+         *     VARCHAR simple (no un enum nativo de BD) para poder agregar un proveedor
+         *     nuevo después sin una migración de ALTER TYPE.
+         * @enum {string}
+         */
+        AttendanceMethod: "nfc" | "bluetooth";
         /**
          * AttendanceMetricsRead
          * @description RF-31: métricas agregadas de asistencia académica para un rango de
@@ -2151,6 +2433,10 @@ export interface components {
              * Format: uuid
              */
             recorded_by_user_id: string;
+            /** @default nfc */
+            method: components["schemas"]["AttendanceMethod"];
+            /** Attendance List Id */
+            attendance_list_id?: string | null;
         };
         /**
          * ClassAttendanceEventType
@@ -2529,13 +2815,26 @@ export interface components {
         };
         /**
          * IdentityPhotoUpdate
-         * @description Payload para registrar la fotografía oficial de identificación.
+         * @description Payload para fijar la foto oficial de identificación de quien llama
+         *     (RF-23). `photo_key` viene de una respuesta previa de POST /uploads, misma
+         *     convención que UserPhotoUpdate. `consent` debe ser explícitamente `true` —
+         *     captura el requisito de consentimiento de RF-26.
          */
         IdentityPhotoUpdate: {
             /** Photo Key */
             photo_key: string;
             /** Consent */
             consent: boolean;
+        };
+        /**
+         * IssuedCardCredential
+         * @description Respuesta de POST /users/me/card-credential. `card_credential` es el valor NFC en
+         *     bruto, mostrado una sola vez; es null cuando la cuenta aún no es elegible (falta
+         *     foto de identidad / liveness) o ya tiene una credencial vigente.
+         */
+        IssuedCardCredential: {
+            /** Card Credential */
+            card_credential: string | null;
         };
         /** LateEntry */
         LateEntry: {
@@ -2650,6 +2949,19 @@ export interface components {
             name?: string | null;
             /** Code */
             code?: string | null;
+        };
+        /**
+         * ProximityCodeRead
+         * @description El código que el dispositivo del docente debe emitir ahora, y cuándo rota.
+         */
+        ProximityCodeRead: {
+            /** Code */
+            code: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
         };
         /**
          * ReaderCreate
@@ -2778,6 +3090,23 @@ export interface components {
             role: string;
             /** Count */
             count: number;
+        };
+        /**
+         * RosterEntryRead
+         * @description Un estudiante matriculado y cuándo se registró (nulo = aún pendiente).
+         */
+        RosterEntryRead: {
+            /**
+             * Student Id
+             * Format: uuid
+             */
+            student_id: string;
+            /** Full Name */
+            full_name: string;
+            /** Institutional Id */
+            institutional_id: string | null;
+            /** Registered At */
+            registered_at: string | null;
         };
         /**
          * ScanRequest
@@ -3580,7 +3909,9 @@ export interface operations {
     };
     login_auth_login_post: {
         parameters: {
-            query?: never;
+            query?: {
+                issue_card_credential?: boolean;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -3913,6 +4244,33 @@ export interface operations {
             };
             /** @description access_expires_at no está en el futuro */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    issue_my_card_credential_users_me_card_credential_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IssuedCardCredential"];
+                };
+            };
+            /** @description Token inválido o cuenta inactiva */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -7714,6 +8072,474 @@ export interface operations {
             };
             /** @description No existe una sesión con este id */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description La sesión ya está cerrada */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_attendance_lists_attendance_sessions__session_id__lists_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttendanceListRead"][];
+                };
+            };
+            /** @description Quien llama no es admin ni el docente titular del grupo */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No existe la lista o la sesión */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description El estado actual de la lista o de la sesión no permite el cambio */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_attendance_list_attendance_sessions__session_id__lists_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AttendanceListCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttendanceListRead"];
+                };
+            };
+            /** @description Quien llama no es admin ni el docente titular del grupo */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No existe la lista o la sesión */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description El estado actual de la lista o de la sesión no permite el cambio */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_active_lists_for_student_attendance_lists_active_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActiveAttendanceListRead"][];
+                };
+            };
+            /** @description Quien llama no es estudiante */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    check_in_attendance_lists_check_in_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AttendanceCheckInRequest"];
+            };
+        };
+        responses: {
+            /** @description La asistencia ya estaba registrada (already_registered=true) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttendanceCheckInResponse"];
+                };
+            };
+            /** @description Quien llama no es estudiante, o su cuenta no es elegible */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No hay una lista de asistencia activa que coincida con ese código */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description El estudiante no está dentro del campus o ya tiene asistencia en otra clase que se solapa */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description El estudiante no está matriculado en esta materia */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Demasiados intentos */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    activate_attendance_list_attendance_lists__list_id__activate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                list_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttendanceListRead"];
+                };
+            };
+            /** @description Quien llama no es admin ni el docente titular del grupo */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No existe la lista o la sesión */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description El estado actual de la lista o de la sesión no permite el cambio */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    deactivate_attendance_list_attendance_lists__list_id__deactivate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                list_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttendanceListRead"];
+                };
+            };
+            /** @description Quien llama no es admin ni el docente titular del grupo */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No existe la lista o la sesión */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description El estado actual de la lista o de la sesión no permite el cambio */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    finish_attendance_list_attendance_lists__list_id__finish_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                list_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttendanceListRead"];
+                };
+            };
+            /** @description Quien llama no es admin ni el docente titular del grupo */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No existe la lista o la sesión */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description El estado actual de la lista o de la sesión no permite el cambio */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_proximity_code_attendance_lists__list_id__proximity_code_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                list_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProximityCodeRead"];
+                };
+            };
+            /** @description Quien llama no es admin ni el docente titular del grupo */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No existe la lista o la sesión */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description El estado actual de la lista o de la sesión no permite el cambio */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_roster_attendance_lists__list_id__roster_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                list_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RosterEntryRead"][];
+                };
+            };
+            /** @description Quien llama no es admin ni el docente titular del grupo */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No existe la lista o la sesión */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description El estado actual de la lista o de la sesión no permite el cambio */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

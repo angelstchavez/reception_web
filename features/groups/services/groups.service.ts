@@ -9,7 +9,10 @@ export const groupsService = {
   update: (id: string, payload: GroupUpdate) => apiClient.patch<GroupRead>(`/groups/${id}`, payload),
   activate: (id: string) => apiClient.post<GroupRead>(`/groups/${id}/activate`),
   deactivate: (id: string) => apiClient.post<GroupRead>(`/groups/${id}/deactivate`),
+  listBlocks: (groupId: string, params: QueryParams = {}) => apiClient.get<ScheduleBlockRead[]>(`/groups/${groupId}/schedule-blocks`, { params }),
   createBlock: (groupId: string, payload: ScheduleBlockCreate) => apiClient.post<ScheduleBlockRead>(`/groups/${groupId}/schedule-blocks`, payload),
-  updateBlock: (groupId: string, blockId: string, payload: ScheduleBlockUpdate) => apiClient.patch<ScheduleBlockRead>(`/groups/${groupId}/schedule-blocks/${blockId}`, payload),
-  deleteBlock: (groupId: string, blockId: string) => apiClient.delete<void>(`/groups/${groupId}/schedule-blocks/${blockId}`),
+  // El backend actualiza y activa/desactiva un bloque por su propio id; no existe DELETE.
+  updateBlock: (blockId: string, payload: ScheduleBlockUpdate) => apiClient.patch<ScheduleBlockRead>(`/schedule-blocks/${blockId}`, payload),
+  activateBlock: (blockId: string) => apiClient.post<ScheduleBlockRead>(`/schedule-blocks/${blockId}/activate`),
+  deactivateBlock: (blockId: string) => apiClient.post<ScheduleBlockRead>(`/schedule-blocks/${blockId}/deactivate`),
 };

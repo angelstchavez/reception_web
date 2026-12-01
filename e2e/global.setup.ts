@@ -3,7 +3,6 @@ import fs from "node:fs";
 import path from "node:path";
 
 const ADMIN_STATE = "e2e/.auth/admin.json";
-const GUARD_STATE = "e2e/.auth/guard.json";
 
 function ensureEnv(name: string): string {
   const value = process.env[name];
@@ -40,15 +39,5 @@ setup("autenticar como admin", async ({ page }) => {
     ensureEnv("E2E_ADMIN_PASSWORD"),
     ADMIN_STATE,
     "**/dashboard",
-  );
-});
-
-setup("autenticar como guardia", async ({ page }) => {
-  await loginAndSave(
-    page,
-    ensureEnv("E2E_GUARD_EMAIL"),
-    ensureEnv("E2E_GUARD_PASSWORD"),
-    GUARD_STATE,
-    "**/events",
   );
 });

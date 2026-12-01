@@ -6,13 +6,10 @@ import { DataTablePagination } from "@/components/data/data-table-pagination";
 import { ErrorState } from "@/components/data/error-state";
 import { TableSkeleton } from "@/components/data/table-skeleton";
 import { PageHeader } from "@/components/layout/page-header";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { useUrlState } from "@/hooks/use-url-state";
 
 import { useVehicleEvents } from "../hooks/use-vehicle-events";
-import { AnprScanPanel } from "./anpr-scan-panel";
-import { ManualCheckPanel } from "./manual-check-panel";
 import { VehicleEventsTable } from "./vehicle-events-table";
 import { VehicleEventsToolbar } from "./vehicle-events-toolbar";
 
@@ -45,27 +42,14 @@ export function VehicleAccessView() {
 
   return (
     <div className="space-y-4">
-      <PageHeader title="Acceso vehicular" description="Consulta eventos y registra accesos por ANPR o verificación manual." />
-      <Tabs defaultValue="events">
-        <TabsList>
-          <TabsTrigger value="events">Eventos</TabsTrigger>
-          <TabsTrigger value="anpr">Lectura de placa</TabsTrigger>
-          <TabsTrigger value="manual">Verificación manual</TabsTrigger>
-        </TabsList>
-
-        <TabsContent value="events" className="space-y-4 pt-4">
-          <VehicleEventsToolbar search={search} onSearchChange={setSearch} result={result} onResultChange={setResult} method={method} onMethodChange={setMethod} />
-          {isLoading && !data ? <TableSkeleton rows={8} columns={7} /> : error ? <ErrorState error={error} onRetry={() => mutate()} /> : (
-            <>
-              <VehicleEventsTable data={filtered} />
-              <DataTablePagination page={page} pageSize={size} hasNext={hasNext} onPageChange={(p) => setUrlState({ page: p })} onPageSizeChange={(s) => setUrlState({ size: s, page: 1 })} />
-            </>
-          )}
-        </TabsContent>
-
-        <TabsContent value="anpr" className="pt-4"><AnprScanPanel /></TabsContent>
-        <TabsContent value="manual" className="pt-4"><ManualCheckPanel /></TabsContent>
-      </Tabs>
+      <PageHeader title="Acceso vehicular" description="Consulta los eventos de acceso vehicular. La lectura de placa y la verificación manual se hacen en la app móvil." />
+      <VehicleEventsToolbar search={search} onSearchChange={setSearch} result={result} onResultChange={setResult} method={method} onMethodChange={setMethod} />
+      {isLoading && !data ? <TableSkeleton rows={8} columns={7} /> : error ? <ErrorState error={error} onRetry={() => mutate()} /> : (
+        <>
+          <VehicleEventsTable data={filtered} />
+          <DataTablePagination page={page} pageSize={size} hasNext={hasNext} onPageChange={(p) => setUrlState({ page: p })} onPageSizeChange={(s) => setUrlState({ size: s, page: 1 })} />
+        </>
+      )}
     </div>
   );
 }

@@ -18,11 +18,11 @@ export default defineConfig({
       reporter: ["text", "html", "lcov"],
       reportsDirectory: "./reports/coverage",
       include: [
-        "lib/api-client.ts",
-        "lib/roles.ts",
-        "hooks/use-require-auth.ts",
-        "components/providers/auth-provider.tsx",
-        "components/public/auth/login/login-form.tsx",
+        "lib/api/client.ts",
+        "lib/auth/permissions.ts",
+        "lib/gateway/allowlist.ts",
+        "features/auth/auth-provider.tsx",
+        "features/auth/components/login-form.tsx",
       ],
       thresholds: {
         lines: 75,
