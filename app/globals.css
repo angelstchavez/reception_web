@@ -40,6 +40,11 @@
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
+  --color-upc-green-dark: var(--upc-green-dark);
+  --color-upc-green: var(--upc-green);
+  --color-upc-green-light: var(--upc-green-light);
+  --color-upc-yellow: var(--upc-yellow);
+  --color-upc-black: var(--upc-black);
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -53,47 +58,52 @@
   --font-sans: Arial, Helvetica, sans-serif;
   --font-geist-mono: "Courier New", monospace;
 
-  /* === NEUTRALES CON TINTE VERDE (hue 145) ===
-     Antes eran oklch(x 0 0). Ahora llevan croma bajo en hue 145
-     para integrarse con --primary / --volcano-* sin perder neutralidad. */
-  --background: oklch(0.998 0.004 145);
-  --foreground: oklch(0.18 0.02 145);
-  --card: oklch(0.998 0.005 145);
-  --card-foreground: oklch(0.2 0.02 145);
-  --popover: oklch(0.998 0.005 145);
-  --popover-foreground: oklch(0.2 0.02 145);
+  /* === PALETA OFICIAL UNIVERSIDAD POPULAR DEL CESAR === */
+  --upc-green-dark: oklch(0.49 0.126 151);  /* #0A7338 */
+  --upc-green: oklch(0.65 0.158 139);       /* #57A641 */
+  --upc-green-light: oklch(0.76 0.11 133);  /* #94BF75 */
+  --upc-yellow: oklch(0.85 0.174 95);       /* #F2CC0C */
+  --upc-black: oklch(0.16 0 0);             /* #0D0D0D */
 
-  /* === COLORES PRIMARIOS VERDES (UPC) === */
-  --primary: oklch(0.45 0.18 145); /* verde medio */
-  --primary-foreground: oklch(0.98 0 0); /* blanco */
+  /* === NEUTRALES CON TINTE VERDE (hue 150) === */
+  --background: oklch(0.998 0.004 150);
+  --foreground: var(--upc-black);
+  --card: oklch(0.998 0.005 150);
+  --card-foreground: var(--upc-black);
+  --popover: oklch(0.998 0.005 150);
+  --popover-foreground: var(--upc-black);
 
-  --secondary: oklch(0.955 0.018 145);
-  --secondary-foreground: oklch(0.22 0.025 145);
-  --muted: oklch(0.955 0.018 145);
-  --muted-foreground: oklch(0.5 0.03 145);
-  --accent: oklch(0.955 0.018 145);
-  --accent-foreground: oklch(0.22 0.025 145);
+  /* === COLORES PRIMARIOS === */
+  --primary: var(--upc-green-dark);
+  --primary-foreground: oklch(0.98 0 0);
+
+  --secondary: oklch(0.955 0.018 150);
+  --secondary-foreground: var(--upc-black);
+  --muted: oklch(0.955 0.018 150);
+  --muted-foreground: oklch(0.5 0.03 150);
+  --accent: oklch(0.955 0.018 150);
+  --accent-foreground: var(--upc-black);
   --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.9 0.015 145);
-  --input: oklch(0.9 0.015 145);
-  --ring: oklch(0.65 0.05 145);
+  --border: oklch(0.9 0.015 150);
+  --input: oklch(0.9 0.015 150);
+  --ring: var(--upc-green-light);
 
   /* === GRÁFICOS ===
-     chart-1..6: paleta categórica (roles, series). Verde UPC primero.
-     entry/exit/denied/neutral: semánticos, los usan los gráficos del dashboard. */
-  --chart-1: oklch(0.45 0.18 145); /* verde UPC */
-  --chart-2: oklch(0.6 0.13 235); /* azul */
-  --chart-3: oklch(0.74 0.15 85); /* ámbar */
-  --chart-4: oklch(0.58 0.19 305); /* violeta */
-  --chart-5: oklch(0.65 0.18 30); /* coral */
-  --chart-6: oklch(0.6 0.05 145); /* gris verdoso */
-  --chart-entry: oklch(0.52 0.17 145);
-  --chart-exit: oklch(0.62 0.12 235);
+     Solo colores de la paleta oficial. "denied" se mantiene rojo
+     porque es un estado semántico (error/denegado). */
+  --chart-1: var(--upc-green-dark);
+  --chart-2: var(--upc-yellow);
+  --chart-3: var(--upc-green);
+  --chart-4: var(--upc-green-light);
+  --chart-5: oklch(0.35 0.06 150);          /* verde casi negro */
+  --chart-6: oklch(0.6 0.05 150);           /* gris verdoso */
+  --chart-entry: var(--upc-green-dark);
+  --chart-exit: var(--upc-yellow);
   --chart-denied: oklch(0.58 0.22 27);
   --chart-neutral: oklch(0.65 0 0);
 
-  /* === FONDO "VOLCANIC" (tonos del verde primario, matiz 145) ===
-     Modo claro: neutro, sin tinte verde; el modo oscuro conserva el volcanic. */
+  /* === FONDO "VOLCANIC" ===
+     Modo claro: neutro, sin tinte; el modo oscuro conserva el volcanic. */
   --volcano-0: oklch(0.985 0 0);
   --volcano-1: oklch(0.975 0 0);
   --volcano-2: oklch(0.965 0 0);
@@ -107,81 +117,77 @@
 
   --radius: 0.625rem;
 
-  /* Sidebar: misma tintura para que hover/separadores acompañen */
-  --sidebar: oklch(0.98 0.008 145);
-  --sidebar-foreground: oklch(0.18 0.02 145);
-  --sidebar-primary: oklch(0.45 0.18 145);
+  /* Sidebar */
+  --sidebar: oklch(0.98 0.008 150);
+  --sidebar-foreground: var(--upc-black);
+  --sidebar-primary: var(--upc-green-dark);
   --sidebar-primary-foreground: oklch(0.98 0 0);
-  --sidebar-accent: oklch(0.955 0.018 145);
-  --sidebar-accent-foreground: oklch(0.22 0.025 145);
-  --sidebar-border: oklch(0.9 0.015 145);
-  --sidebar-ring: oklch(0.65 0.05 145);
+  --sidebar-accent: oklch(0.955 0.018 150);
+  --sidebar-accent-foreground: var(--upc-black);
+  --sidebar-border: oklch(0.9 0.015 150);
+  --sidebar-ring: var(--upc-green-light);
 }
 
 .dark {
-  /* === MODO OSCURO INTEGRADO CON VOLCANIC ===
-     Los fondos y tarjetas dejan de ser grises/negros puros y adoptan
-     mayor croma e iluminación en el matiz 145 (verde) para fusionarse
-     con el gradiente de --volcano-* y no verse "opacos". */
+  /* === MODO OSCURO INTEGRADO CON VOLCANIC (hue 150) === */
 
-  --background: oklch(0.15 0.04 145); /* Verde muy profundo (similar a volcano-4) */
-  --foreground: oklch(0.98 0.01 145); /* Blanco con susurro verde */
-  
-  --card: oklch(0.21 0.06 145); /* Tarjetas más verdes y un poco más claras */
-  --card-foreground: oklch(0.98 0.01 145);
-  --popover: oklch(0.21 0.06 145);
-  --popover-foreground: oklch(0.98 0.01 145);
+  --background: oklch(0.15 0.04 150);
+  --foreground: oklch(0.98 0.01 150);
 
-  --primary: oklch(0.45 0.18 145);
+  --card: oklch(0.21 0.06 150);
+  --card-foreground: oklch(0.98 0.01 150);
+  --popover: oklch(0.21 0.06 150);
+  --popover-foreground: oklch(0.98 0.01 150);
+
+  --primary: var(--upc-green-dark);
   --primary-foreground: oklch(0.98 0 0);
 
-  --secondary: oklch(0.26 0.06 145);
-  --secondary-foreground: oklch(0.98 0.01 145);
-  --muted: oklch(0.26 0.06 145);
-  --muted-foreground: oklch(0.75 0.04 145); /* Texto secundario visible y verde */
-  --accent: oklch(0.26 0.06 145);
-  --accent-foreground: oklch(0.98 0.01 145);
-  
-  --destructive: oklch(0.704 0.191 22.216);
-  
-  /* Bordes con tinte verde translúcido para no cortar el volcanic */
-  --border: oklch(0.60 0.06 145 / 15%);
-  --input: oklch(0.60 0.06 145 / 20%);
-  --ring: oklch(0.55 0.08 145);
+  --secondary: oklch(0.26 0.06 150);
+  --secondary-foreground: oklch(0.98 0.01 150);
+  --muted: oklch(0.26 0.06 150);
+  --muted-foreground: oklch(0.75 0.04 150);
+  --accent: oklch(0.26 0.06 150);
+  --accent-foreground: oklch(0.98 0.01 150);
 
-  /* Gráficos */
-  --chart-1: oklch(0.62 0.18 145);
-  --chart-2: oklch(0.7 0.12 235);
-  --chart-3: oklch(0.8 0.15 85);
-  --chart-4: oklch(0.7 0.17 305);
-  --chart-5: oklch(0.72 0.16 30);
-  --chart-6: oklch(0.68 0.05 145);
-  --chart-entry: oklch(0.65 0.18 145);
-  --chart-exit: oklch(0.72 0.12 235);
+  --destructive: oklch(0.704 0.191 22.216);
+
+  --border: oklch(0.60 0.06 150 / 15%);
+  --input: oklch(0.60 0.06 150 / 20%);
+  --ring: var(--upc-green);
+
+  /* Gráficos (más claros para contrastar con fondo oscuro) */
+  --chart-1: var(--upc-green);
+  --chart-2: var(--upc-yellow);
+  --chart-3: var(--upc-green-light);
+  --chart-4: oklch(0.58 0.14 151);
+  --chart-5: oklch(0.9 0.03 150);
+  --chart-6: oklch(0.68 0.05 150);
+  --chart-entry: var(--upc-green);
+  --chart-exit: var(--upc-yellow);
   --chart-denied: oklch(0.7 0.19 22);
   --chart-neutral: oklch(0.55 0 0);
 
   /* Fondo volcanic oscuro */
-  --volcano-0: oklch(0.3 0.06 145);
-  --volcano-1: oklch(0.38 0.11 145);
-  --volcano-2: oklch(0.5 0.19 145);
-  --volcano-3: oklch(0.29 0.09 145);
-  --volcano-4: oklch(0.16 0.04 145);
-  --volcano-5: oklch(0.07 0.01 145);
+  --volcano-0: oklch(0.3 0.06 150);
+  --volcano-1: oklch(0.38 0.1 151);
+  --volcano-2: oklch(0.49 0.126 151);
+  --volcano-3: oklch(0.29 0.08 150);
+  --volcano-4: oklch(0.16 0.04 150);
+  --volcano-5: oklch(0.07 0.01 150);
   --volcano-sheen: oklch(1 0 0 / 0.1);
-  --volcano-glow: oklch(0.62 0.19 145 / 0.25);
-  --volcano-dot-a: oklch(0.62 0.19 145 / 0.35);
-  --volcano-dot-b: oklch(0.9 0.04 145 / 0.22);
+  --volcano-glow: oklch(0.65 0.158 139 / 0.25);
+  --volcano-dot-a: oklch(0.65 0.158 139 / 0.35);
+  --volcano-dot-b: oklch(0.94 0.1 95 / 0.22); /* destello amarillo sutil */
 
-  /* Sidebar: un poco más oscuro que el fondo, pero conservando el verde */
-  --sidebar: oklch(0.12 0.03 145);
-  --sidebar-foreground: oklch(0.98 0.01 145);
-  --sidebar-primary: oklch(0.6 0.15 145);
-  --sidebar-primary-foreground: oklch(0.15 0 0);
-  --sidebar-accent: oklch(0.20 0.05 145);
-  --sidebar-accent-foreground: oklch(0.98 0.01 145);
-  --sidebar-border: oklch(0.60 0.06 145 / 15%);
-  --sidebar-ring: oklch(0.55 0.08 145);
+  /* Sidebar */
+  --sidebar: oklch(0.12 0.03 150);
+  --sidebar-foreground: oklch(0.98 0.01 150);
+  --sidebar-primary: var(--upc-green);
+  --sidebar-primary-foreground: var(--upc-black);
+  --sidebar-accent: oklch(0.20 0.05 150);
+  --sidebar-accent-foreground: oklch(0.98 0.01 150);
+  --sidebar-border: oklch(0.60 0.06 150 / 15%);
+  --sidebar-ring: var(--upc-green);
 }
 
 @layer base {
