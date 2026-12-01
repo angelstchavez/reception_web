@@ -1,100 +1,121 @@
 import { NextRequest, NextResponse } from "next/server";
-import type { UserRead } from "@/types/api";
-import { ROUTE_ACCESS, RoleType, homeForRole } from "./lib/roles";
 
-const PROTECTED_PREFIXES = Object.keys(ROUTE_ACCESS);
+import { ACCESS_COOKIE, REFRESH_COOKIE } from "@/lib/auth/constants";
+import { canAccess, homeForRole } from "@/lib/auth/permissions";
+import { API_BASE_URL, refreshViaAPI } from "@/lib/gateway/upstream";
+import { sessionCookieOptions } from "@/lib/gateway/session-cookies";
+import type { UserRead } from "@/types";
+import type { TokenPair } from "@/lib/gateway/session-cookies";
 
-const ACCESS_COOKIE = "rap_access_token";
-const REFRESH_COOKIE = "rap_refresh_token";
+const LOGIN_PATH = "/login";
+const SIN_ACCESO = "/sin-acceso";
 
-function matchProtectedPrefix(pathname: string): string | undefined {
-  return PROTECTED_PREFIXES.find(
-    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
+const PUBLIC_PATHS = ["/login", "/privacy", "/terms"] as const;
+
+function isPublicPath(pathname: string): boolean {
+  return PUBLIC_PATHS.some(
+    (p) => pathname === p || pathname.startsWith(`${p}/`),
   );
-}
-
-function redirectToLogin(request: NextRequest) {
-  const loginUrl = new URL("/login", request.url);
-  loginUrl.searchParams.set("next", request.nextUrl.pathname);
-  return NextResponse.redirect(loginUrl);
-}
-
-interface Session {
-  user: UserRead;
-  setCookieHeaders: string[];
-}
-
-async function fetchSession(request: NextRequest): Promise<Session | null> {
-  try {
-    const meUrl = new URL("/api/reception/auth/me", request.url);
-    const res = await fetch(meUrl, {
-      headers: { cookie: request.headers.get("cookie") ?? "" },
-    });
-
-    if (!res.ok) return null;
-
-    const setCookieHeaders =
-      typeof res.headers.getSetCookie === "function"
-        ? res.headers.getSetCookie()
-        : [res.headers.get("set-cookie") ?? ""].filter(Boolean);
-
-    const user = (await res.json()) as UserRead;
-    return { user, setCookieHeaders };
-  } catch {
-    return null;
-  }
-}
-
-export default async function proxy(request: NextRequest) {
-  const { pathname } = request.nextUrl;
-  const matchedPrefix = matchProtectedPrefix(pathname);
-
-  if (!matchedPrefix) {
-    return NextResponse.next();
-  }
-
-  const hasAnySessionCookie =
-    Boolean(request.cookies.get(ACCESS_COOKIE)?.value) ||
-    Boolean(request.cookies.get(REFRESH_COOKIE)?.value);
-
-  if (!hasAnySessionCookie) {
-    return redirectToLogin(request);
-  }
-
-  const session = await fetchSession(request);
-
-  if (!session) {
-    const response = redirectToLogin(request);
-    response.cookies.delete(ACCESS_COOKIE);
-    response.cookies.delete(REFRESH_COOKIE);
-    return response;
-  }
-
-  const { user, setCookieHeaders } = session;
-  const role = user.role as RoleType;
-  const allowedRoles = ROUTE_ACCESS[matchedPrefix] ?? [];
-
-  if (!allowedRoles.includes(role)) {
-    return NextResponse.redirect(new URL(homeForRole(), request.url));
-  }
-
-  const response = NextResponse.next();
-
-  for (const cookie of setCookieHeaders) {
-    if (cookie) response.headers.append("Set-Cookie", cookie);
-  }
-
-  response.headers.set("x-user-id", user.id);
-  response.headers.set("x-user-role", role);
-
-  return response;
 }
 
 export const config = {
   matcher: [
     "/dashboard/:path*",
+    "/reports/:path*",
     "/events/:path*",
-    "/visitors/:path*",
     "/users/:path*",
+    "/visitors/:path*",
+    "/access-points/:path*",
+    "/readers/:path*",
+    "/vehicles/:path*",
+    "/vehicle-access/:path*",
+    "/academic/:path*",
+    "/groups/:path*",
+    "/enrollments/:path*",
+    "/attendance/:path*",
+    "/ble-attendance/:path*",
+    "/profile/:path*",
+    "/sin-acceso",
   ],
 };
+
+async function fetchMe(accessToken: string): Promise<UserRead | null> {
+  try {
+    const res = await fetch(`${API_BASE_URL}/auth/me`, {
+      headers: { Authorization: `Bearer ${accessToken}` },
+      cache: "no-store",
+    });
+    if (!res.ok) return null;
+    return (await res.json()) as UserRead;
+  } catch {
+    return null;
+  }
+}
+
+function loginRedirect(req: NextRequest): NextResponse {
+  const current = req.nextUrl.pathname;
+  if (current === LOGIN_PATH) {
+    return NextResponse.redirect(new URL(LOGIN_PATH, req.url));
+  }
+  const url = new URL(LOGIN_PATH, req.url);
+  url.searchParams.set("next", req.nextUrl.pathname + req.nextUrl.search);
+  return NextResponse.redirect(url);
+}
+
+function clearAndRedirect(req: NextRequest, target: string): NextResponse {
+  const res = NextResponse.redirect(new URL(target, req.url));
+  res.cookies.delete(ACCESS_COOKIE);
+  res.cookies.delete(REFRESH_COOKIE);
+  return res;
+}
+
+function applyRotatedTokens(
+  res: NextResponse,
+  tokens: { access_token: string; refresh_token?: string },
+): void {
+  const opts = sessionCookieOptions();
+  res.cookies.set(ACCESS_COOKIE, tokens.access_token, opts);
+  if (tokens.refresh_token) {
+    res.cookies.set(REFRESH_COOKIE, tokens.refresh_token, opts);
+  }
+}
+
+export async function proxy(req: NextRequest): Promise<NextResponse> {
+  const { pathname } = req.nextUrl;
+
+  if (isPublicPath(pathname)) return NextResponse.next();
+
+  const accessToken = req.cookies.get(ACCESS_COOKIE)?.value;
+  const refreshToken = req.cookies.get(REFRESH_COOKIE)?.value;
+
+  if (!accessToken && !refreshToken) return loginRedirect(req);
+
+  let me = accessToken ? await fetchMe(accessToken) : null;
+  let rotated: TokenPair | undefined;
+
+  if (!me && refreshToken) {
+    const fresh = await refreshViaAPI(refreshToken);
+    if (fresh) {
+      me = await fetchMe(fresh.access_token);
+      if (me) rotated = fresh;
+    }
+  }
+
+  if (!me) return clearAndRedirect(req, LOGIN_PATH);
+
+  let res: NextResponse;
+  if (pathname === SIN_ACCESO) {
+    res = NextResponse.next();
+  } else if (!canAccess(me.role, pathname)) {
+    const home = homeForRole(me.role);
+    res =
+      home === pathname
+        ? NextResponse.next()
+        : NextResponse.redirect(new URL(home, req.url));
+  } else {
+    res = NextResponse.next();
+  }
+
+  if (rotated) applyRotatedTokens(res, rotated);
+  return res;
+}

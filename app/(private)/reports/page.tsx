@@ -1,19 +1,26 @@
-import type { Metadata } from "next";
-import { AccessReports } from "@/components/private/reports/access-reports";
+import { Suspense } from "react";
+import { ChartSkeleton } from "@/components/data/chart-skeleton";
+import { Skeleton } from "@/components/ui/skeleton";
+import { ReportsView } from "@/features/metrics/components/reports-view";
 
-export const metadata: Metadata = {
-  title: "Reportes de acceso",
-  description: "Indicadores operativos y análisis de los registros de acceso institucional.",
-};
-
-export default function ReportsPage() {
+export default function Page() {
   return (
-    <div className="flex flex-col gap-4">
-      <div>
-        <h1 className="text-2xl font-semibold">Reportes de acceso</h1>
-        <p className="text-sm text-muted-foreground">Indicadores operativos elaborados a partir de los registros más recientes.</p>
-      </div>
-      <AccessReports />
-    </div>
+    <Suspense
+      fallback={
+        <div className="space-y-6">
+          <Skeleton className="h-8 w-64" />
+          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-5">
+            {Array.from({ length: 5 }).map((_, i) => (
+              <Skeleton key={i} className="h-32" />
+            ))}
+          </div>
+          {Array.from({ length: 4 }).map((_, i) => (
+            <ChartSkeleton key={i} />
+          ))}
+        </div>
+      }
+    >
+      <ReportsView />
+    </Suspense>
   );
 }

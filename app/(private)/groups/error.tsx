@@ -1,0 +1,13 @@
+"use client";
+
+import { ErrorState } from "@/components/data/error-state";
+
+export default function Error({
+  error,
+  reset,
+}: {
+  error: Error & { digest?: string };
+  reset: () => void;
+}) {
+  return <ErrorState error={error} onRetry={reset} className="mt-8" />;
+}
