@@ -1,26 +1,18 @@
-import { apiClient } from "@/lib/api-client";
-import type { PublicTokenInfo, UserRead, UserRegister } from "@/types/api";
+import { apiClient } from "@/lib/api/client";
+import type { UserRead } from "@/types";
 
 export const authService = {
-  register(payload: UserRegister) {
-    return apiClient.post<UserRead>("auth/register", { json: payload });
+  async login(email: string, password: string): Promise<UserRead> {
+    await apiClient.post("/auth/login", { email, password });
+    return apiClient.get<UserRead>("/auth/me");
   },
-
-  login(email: string, password: string) {
-    return apiClient.post<PublicTokenInfo>("auth/login", {
-      form: { username: email, password },
-    });
+  async logout(): Promise<void> {
+    await apiClient.post("/auth/logout");
   },
-
-  refresh() {
-    return apiClient.post<PublicTokenInfo>("auth/refresh");
+  async me(): Promise<UserRead> {
+    return apiClient.get<UserRead>("/auth/me");
   },
-
-  logout() {
-    return apiClient.post<void>("auth/logout");
-  },
-
-  me() {
-    return apiClient.get<UserRead>("auth/me");
+  async refresh(): Promise<void> {
+    await apiClient.post("/auth/refresh");
   },
 };

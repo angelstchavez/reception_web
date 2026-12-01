@@ -2,38 +2,44 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { ComponentType } from "react";
 
 import {
   SidebarGroup,
+  SidebarGroupLabel,
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
 } from "@/components/ui/sidebar";
 
-interface NavMainItem {
-  title: string;
-  url: string;
-  icon: ComponentType<{ className?: string }>;
-}
+import { ICON_MAP, type IconName } from "./icon-map";
 
-export function NavMain({ items }: { items: NavMainItem[] }) {
+type NavItem = { title: string; url: string; icon: IconName };
+
+export function NavMain({ items }: { items: NavItem[] }) {
   const pathname = usePathname();
 
   return (
     <SidebarGroup>
+      <SidebarGroupLabel>Panel</SidebarGroupLabel>
       <SidebarMenu>
         {items.map((item) => {
-          const isActive =
+          const Icon = ICON_MAP[item.icon];
+          const active =
             pathname === item.url || pathname.startsWith(`${item.url}/`);
+
           return (
             <SidebarMenuItem key={item.url}>
               <SidebarMenuButton
-                render={<Link href={item.url} />}
-                isActive={isActive}
+                isActive={active}
                 tooltip={item.title}
+                render={
+                  <Link
+                    href={item.url}
+                    aria-current={active ? "page" : undefined}
+                  />
+                }
               >
-                <item.icon className="size-4" />
+                <Icon aria-hidden />
                 <span>{item.title}</span>
               </SidebarMenuButton>
             </SidebarMenuItem>

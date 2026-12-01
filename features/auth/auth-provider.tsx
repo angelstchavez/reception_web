@@ -1,4 +1,3 @@
-/* eslint-disable react-hooks/set-state-in-effect */
 "use client";
 
 import {
@@ -10,105 +9,77 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { authService } from "@/lib/services/auth.service";
-import type { UserRead, UserRegister } from "@/types/api";
 
-export type AuthStatus = "loading" | "authenticated" | "unauthenticated";
+import type { UserRead } from "@/types";
+import { authService } from "./services/auth.service";
 
-interface AuthContextValue {
+type AuthState = {
   user: UserRead | null;
-  status: AuthStatus;
-  cardCredential: string | null;
-  login: (email: string, password: string) => Promise<void>;
-  register: (payload: UserRegister) => Promise<UserRead>;
+  loading: boolean;
+  login: (email: string, password: string) => Promise<UserRead>;
   logout: () => Promise<void>;
-  refreshUser: () => Promise<void>;
-  hasRole: (...roles: UserRead["role"][]) => boolean;
-}
+  refresh: () => Promise<UserRead | null>;
+};
 
-const AuthContext = createContext<AuthContextValue | undefined>(undefined);
+const AuthContext = createContext<AuthState | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<UserRead | null>(null);
-  const [status, setStatus] = useState<AuthStatus>("loading");
-  const [cardCredential, setCardCredential] = useState<string | null>(null);
-
-  const refreshUser = useCallback(async () => {
-    try {
-      const me = await authService.me();
-      setUser(me);
-      setStatus("authenticated");
-    } catch {
-      setUser(null);
-      setStatus("unauthenticated");
-    }
-  }, []);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    refreshUser();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    let alive = true;
+    authService
+      .me()
+      .then((me) => {
+        if (alive) setUser(me);
+      })
+      .catch(() => {
+        if (alive) setUser(null);
+      })
+      .finally(() => {
+        if (alive) setLoading(false);
+      });
+    return () => {
+      alive = false;
+    };
   }, []);
 
-  const login = useCallback(
-    async (email: string, password: string) => {
-      const result = await authService.login(email, password);
-      setCardCredential(result.card_credential ?? null);
-      await refreshUser();
-    },
-    [refreshUser],
-  );
-
-  const register = useCallback(async (payload: UserRegister) => {
-    return authService.register(payload);
+  const login = useCallback(async (email: string, password: string) => {
+    const me = await authService.login(email, password);
+    setUser(me);
+    return me;
   }, []);
 
   const logout = useCallback(async () => {
     try {
       await authService.logout();
-    } catch (error) {
-      console.warn("No fue posible cerrar la sesión en el servidor:", error);
     } finally {
       setUser(null);
-      setCardCredential(null);
-      setStatus("unauthenticated");
     }
   }, []);
 
-  const hasRole = useCallback(
-    (...roles: UserRead["role"][]) => !!user && roles.includes(user.role),
-    [user],
-  );
+  const refresh = useCallback(async () => {
+    try {
+      const me = await authService.me();
+      setUser(me);
+      return me;
+    } catch {
+      setUser(null);
+      return null;
+    }
+  }, []);
 
-  const value = useMemo<AuthContextValue>(
-    () => ({
-      user,
-      status,
-      cardCredential,
-      login,
-      register,
-      logout,
-      refreshUser,
-      hasRole,
-    }),
-    [
-      user,
-      status,
-      cardCredential,
-      login,
-      register,
-      logout,
-      refreshUser,
-      hasRole,
-    ],
+  const value = useMemo<AuthState>(
+    () => ({ user, loading, login, logout, refresh }),
+    [user, loading, login, logout, refresh],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
-export function useAuth() {
+export function useAuth(): AuthState {
   const ctx = useContext(AuthContext);
-  if (!ctx) {
-    throw new Error("useAuth debe usarse dentro de <AuthProvider>");
-  }
+  if (!ctx) throw new Error("useAuth debe usarse dentro de <AuthProvider>");
   return ctx;
 }

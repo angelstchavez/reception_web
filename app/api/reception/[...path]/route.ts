@@ -1,205 +1,174 @@
 import { NextRequest, NextResponse } from "next/server";
-import { RECEPTION_API_URL } from "@/lib/env";
-import type { TokenPair } from "@/types/api";
 
-const ACCESS_COOKIE = "rap_access_token";
-const REFRESH_COOKIE = "rap_refresh_token";
-const BLOCKED_PATH = "access-events/scan";
+import { ACCESS_COOKIE, REFRESH_COOKIE } from "@/lib/auth/constants";
+import { isAllowed } from "@/lib/gateway/allowlist";
+import {
+  clearSessionOnResponse,
+  setSessionOnResponse,
+} from "@/lib/gateway/session-cookies";
+import { API_BASE_URL, callWithRefreshRetry } from "@/lib/gateway/upstream";
 
-type GatewayContext = { params: Promise<{ path: string[] }> };
+type Ctx = { params: Promise<{ path: string[] }> };
 
-function apiUrl(request: NextRequest, path: string[]) {
-  const url = new URL(`${RECEPTION_API_URL}/${path.join("/")}`);
-  url.search = request.nextUrl.search;
-  return url;
-}
+async function forwardAuth(
+  req: NextRequest,
+  kind: "login" | "refresh",
+): Promise<NextResponse> {
+  const incomingContentType = req.headers.get("content-type") ?? "";
+  const rawBody = await req.text();
 
-function sessionCookieOptions() {
-  return {
-    httpOnly: true,
-    sameSite: "lax" as const,
-    secure: process.env.NODE_ENV === "production",
-    path: "/",
-  };
-}
+  let form: URLSearchParams;
 
-function copyResponse(upstream: Response) {
-  const headers = new Headers();
-  const contentType = upstream.headers.get("content-type");
-  if (contentType) headers.set("content-type", contentType);
-  return upstream
-    .arrayBuffer()
-    .then(
-      (body) => new NextResponse(body, { status: upstream.status, headers }),
-    );
-}
-
-async function upstreamRequest(
-  request: NextRequest,
-  path: string[],
-  accessToken?: string,
-  requestBody?: ArrayBuffer,
-) {
-  const headers = new Headers();
-  const contentType = request.headers.get("content-type");
-  if (contentType) headers.set("content-type", contentType);
-  if (accessToken) headers.set("authorization", `Bearer ${accessToken}`);
-
-  return fetch(apiUrl(request, path), {
-    method: request.method,
-    headers,
-    body: ["GET", "HEAD"].includes(request.method) ? undefined : requestBody,
-    cache: "no-store",
-  });
-}
-
-async function refreshTokens(request: NextRequest, refreshToken: string) {
-  const response = await fetch(`${RECEPTION_API_URL}/auth/refresh`, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ refresh_token: refreshToken }),
-    cache: "no-store",
-  });
-  if (!response.ok) return null;
-  return (await response.json()) as TokenPair;
-}
-
-function setSession(response: NextResponse, tokens: TokenPair) {
-  response.cookies.set(
-    ACCESS_COOKIE,
-    tokens.access_token,
-    sessionCookieOptions(),
-  );
-  response.cookies.set(
-    REFRESH_COOKIE,
-    tokens.refresh_token,
-    sessionCookieOptions(),
-  );
-}
-
-function clearSession(response: NextResponse) {
-  const expiredOptions = "Max-Age=0; Path=/; HttpOnly; SameSite=Lax";
-  response.headers.append("Set-Cookie", `${ACCESS_COOKIE}=; ${expiredOptions}`);
-  response.headers.append("Set-Cookie", `${REFRESH_COOKIE}=; ${expiredOptions}`);
-}
-
-async function handle(request: NextRequest, context: GatewayContext) {
-  const { path } = await context.params;
-  const pathname = path.join("/");
-  const requestBody = ["GET", "HEAD"].includes(request.method)
-    ? undefined
-    : await request.arrayBuffer();
-
-  if (pathname === BLOCKED_PATH) {
-    return NextResponse.json(
-      { detail: "La función de escaneo no está disponible." },
-      { status: 404 },
-    );
-  }
-
-  if (pathname === "auth/login" && request.method === "POST") {
-    const upstream = await upstreamRequest(
-      request,
-      path,
-      undefined,
-      requestBody,
-    );
-    const tokens = upstream.ok
-      ? ((await upstream.clone().json()) as TokenPair)
-      : null;
-    if (!tokens) return copyResponse(upstream);
-
-    const response = NextResponse.json({
-      token_type: tokens.token_type,
-      card_credential: tokens.card_credential,
-    });
-    setSession(response, tokens);
-    return response;
-  }
-
-  if (pathname === "auth/refresh" && request.method === "POST") {
-    const refreshToken = request.cookies.get(REFRESH_COOKIE)?.value;
-    if (!refreshToken)
+  if (
+    incomingContentType.includes("application/json") ||
+    (rawBody && rawBody.trim().startsWith("{"))
+  ) {
+    let parsed: Record<string, unknown>;
+    try {
+      parsed = rawBody ? (JSON.parse(rawBody) as Record<string, unknown>) : {};
+    } catch {
       return NextResponse.json(
-        { detail: "Sesión no disponible." },
-        { status: 401 },
+        { detail: "Body JSON inválido" },
+        { status: 400 },
       );
-    const tokens = await refreshTokens(request, refreshToken);
-    if (!tokens) {
-      const response = NextResponse.json(
-        { detail: "Sesión expirada." },
-        { status: 401 },
-      );
-      clearSession(response);
-      return response;
     }
-    const response = NextResponse.json({
-      token_type: tokens.token_type,
-      card_credential: null,
-    });
-    setSession(response, tokens);
-    return response;
-  }
 
-  if (pathname === "auth/logout" && request.method === "POST") {
-    const refreshToken = request.cookies.get(REFRESH_COOKIE)?.value;
-    const upstream = refreshToken
-      ? await fetch(`${RECEPTION_API_URL}/auth/logout`, {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ refresh_token: refreshToken }),
-          cache: "no-store",
-        })
-      : null;
-    const response = upstream
-      ? await copyResponse(upstream)
-      : new NextResponse(null, { status: 204 });
-    clearSession(response);
-    return response;
-  }
-
-  const accessToken = request.cookies.get(ACCESS_COOKIE)?.value;
-  let upstream = await upstreamRequest(request, path, accessToken, requestBody);
-  if (upstream.status !== 401 || !request.cookies.get(REFRESH_COOKIE)?.value) {
-    return copyResponse(upstream);
-  }
-
-  const tokens = await refreshTokens(
-    request,
-    request.cookies.get(REFRESH_COOKIE)!.value,
-  );
-  if (!tokens) {
-    const response = await copyResponse(upstream);
-    clearSession(response);
-    return response;
-  }
-
-  upstream = await upstreamRequest(
-    request,
-    path,
-    tokens.access_token,
-    requestBody,
-  );
-  const response = await copyResponse(upstream);
-  setSession(response, tokens);
-  return response;
-}
-
-async function gateway(request: NextRequest, context: GatewayContext) {
-  try {
-    return await handle(request, context);
-  } catch {
-    const response = NextResponse.json(
-      { detail: "No fue posible comunicarse con el servicio de recepción." },
-      { status: 502 },
+    form = new URLSearchParams();
+    if (kind === "login") {
+      form.set("username", String(parsed.email ?? parsed.username ?? ""));
+      form.set("password", String(parsed.password ?? ""));
+    } else {
+      form.set("refresh_token", String(parsed.refresh_token ?? ""));
+    }
+  } else if (
+    incomingContentType.includes("application/x-www-form-urlencoded")
+  ) {
+    form = new URLSearchParams(rawBody);
+  } else {
+    return NextResponse.json(
+      {
+        detail: `Content-Type no soportado: ${incomingContentType || "(vacío)"}`,
+      },
+      { status: 415 },
     );
-    clearSession(response);
-    return response;
   }
+
+  // ← esto aparece en la terminal de `bun run dev`
+  console.log("[gateway/auth]", {
+    kind,
+    incomingContentType,
+    sentTo: `${API_BASE_URL}/auth/${kind}`,
+    form: form.toString(),
+  });
+
+  const upstream = await fetch(`${API_BASE_URL}/auth/${kind}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: form.toString(),
+    cache: "no-store",
+  });
+
+  const text = await upstream.text();
+  console.log(
+    "[gateway/auth] status:",
+    upstream.status,
+    "body:",
+    text.slice(0, 200),
+  );
+
+  const res = new NextResponse(text, {
+    status: upstream.status,
+    headers: {
+      "Content-Type":
+        upstream.headers.get("content-type") ?? "application/json",
+    },
+  });
+
+  if (upstream.ok) {
+    try {
+      const tokens = JSON.parse(text) as {
+        access_token: string;
+        refresh_token?: string;
+      };
+      if (tokens.access_token) setSessionOnResponse(res, tokens);
+    } catch {
+      /* el cliente verá el body crudo */
+    }
+  }
+  return res;
 }
 
-export const GET = gateway;
-export const POST = gateway;
-export const PUT = gateway;
-export const PATCH = gateway;
-export const DELETE = gateway;
+async function forwardLogout(req: NextRequest): Promise<NextResponse> {
+  const accessToken = req.cookies.get(ACCESS_COOKIE)?.value;
+  const refreshToken = req.cookies.get(REFRESH_COOKIE)?.value;
+
+  if (accessToken || refreshToken) {
+    const form = new URLSearchParams();
+    if (refreshToken) form.set("refresh_token", refreshToken);
+
+    await fetch(`${API_BASE_URL}/auth/logout`, {
+      method: "POST",
+      headers: {
+        ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+        "Content-Type": "application/x-www-form-urlencoded",
+      },
+      body: form.toString(),
+      cache: "no-store",
+    }).catch(() => undefined);
+  }
+
+  return clearSessionOnResponse(NextResponse.json({ ok: true }));
+}
+
+async function handle(req: NextRequest, ctx: Ctx): Promise<NextResponse> {
+  const { path: segments } = await ctx.params;
+  const path = segments.join("/");
+  const method = req.method.toUpperCase();
+
+  if (!isAllowed(method, path)) {
+    return NextResponse.json({ detail: "Ruta no permitida" }, { status: 404 });
+  }
+
+  if (path === "auth/login" && method === "POST")
+    return forwardAuth(req, "login");
+  if (path === "auth/refresh" && method === "POST")
+    return forwardAuth(req, "refresh");
+  if (path === "auth/logout" && method === "POST") return forwardLogout(req);
+
+  const accessToken = req.cookies.get(ACCESS_COOKIE)?.value;
+  const refreshToken = req.cookies.get(REFRESH_COOKIE)?.value;
+
+  if (!accessToken) {
+    return NextResponse.json({ detail: "No autenticado" }, { status: 401 });
+  }
+
+  const bodyText =
+    method === "GET" || method === "HEAD" ? undefined : await req.text();
+
+  const { response: upstream, rotated } = await callWithRefreshRetry({
+    path,
+    method,
+    body: bodyText,
+    accessToken,
+    refreshToken,
+  });
+
+  const passthrough = new NextResponse(await upstream.text(), {
+    status: upstream.status,
+    headers: {
+      "Content-Type":
+        upstream.headers.get("content-type") ?? "application/json",
+    },
+  });
+
+  if (rotated) setSessionOnResponse(passthrough, rotated);
+  if (upstream.status === 401 && !rotated) clearSessionOnResponse(passthrough);
+
+  return passthrough;
+}
+
+export const GET = handle;
+export const POST = handle;
+export const PUT = handle;
+export const PATCH = handle;
+export const DELETE = handle;

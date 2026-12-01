@@ -13,8 +13,8 @@ vi.mock("@/components/providers/auth-provider", () => ({
   useAuth: () => ({ login: loginMock }),
 }));
 
-import { LoginForm } from "@/components/public/auth/login/login-form";
-import { ApiError } from "@/lib/api-client";
+import { LoginForm } from "./login-form";
+import { ApiError } from "@/lib/api/errors";
 
 async function fillAndSubmit(user: ReturnType<typeof userEvent.setup>) {
   await user.type(

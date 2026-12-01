@@ -2,16 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import {
-  LayoutDashboard,
-  ListChecks,
-  ChartNoAxesCombined,
-  UserPlus,
-  UsersRound,
-  CarFront,
-  Settings2,
-  ClipboardCheck,
-} from "lucide-react";
+import { Building2 } from "lucide-react";
 
 import {
   Sidebar,
@@ -21,106 +12,99 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
+  SidebarRail,
+  SidebarSeparator,
 } from "@/components/ui/sidebar";
-import type { Role } from "@/types/api";
-import { useAuth } from "@/components/providers/auth-provider";
+import { useAuth } from "@/features/auth/auth-provider";
+import { NAV_ITEMS, homeForRole } from "@/lib/auth/permissions";
+import { VolcanicOliveBackground } from "@/features/auth/components/volcanic-olive-background";
+import { cn } from "@/lib/utils";
+
+import type { IconName } from "./icon-map";
 import { NavMain } from "./nav-main";
 import { NavUser } from "./nav-user";
 
-interface NavItem {
-  title: string;
-  url: string;
-  icon: React.ComponentType<{ className?: string }>;
-  roles: Role[];
-}
+const FADE = "linear-gradient(to bottom, black 0%, black 15%, transparent 70%)";
 
-const NAV_ITEMS: NavItem[] = [
-  {
-    title: "Mi historial",
-    url: "/dashboard",
-    icon: LayoutDashboard,
-    roles: ["admin", "guard", "student", "professor", "visitor"],
-  },
-  {
-    title: "Eventos de acceso",
-    url: "/dashboard/events",
-    icon: ListChecks,
-    roles: ["admin", "guard"],
-  },
-  {
-    title: "Reportes",
-    url: "/reports",
-    icon: ChartNoAxesCombined,
-    roles: ["admin", "guard"],
-  },
-  {
-    title: "Visitantes",
-    url: "/visitors",
-    icon: UsersRound,
-    roles: ["admin", "guard"],
-  },
-  {
-    title: "Usuarios",
-    url: "/users",
-    icon: UserPlus,
-    roles: ["admin"],
-  },
-  {
-    title: "Vehículos",
-    url: "/vehicles",
-    icon: CarFront,
-    roles: ["admin", "guard"],
-  },
-  {
-    title: "Asistencia",
-    url: "/attendance",
-    icon: ClipboardCheck,
-    roles: ["admin", "guard", "professor"],
-  },
-  {
-    title: "Catálogos",
-    url: "/catalogs",
-    icon: Settings2,
-    roles: ["admin"],
-  },
-  {
-    title: "Configuración",
-    url: "/settings",
-    icon: Settings2,
-    roles: ["admin"],
-  },
-];
-
-export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
+export function AppSidebar({
+  className,
+  ...props
+}: React.ComponentProps<typeof Sidebar>) {
   const { user } = useAuth();
+  const role = user?.role;
 
-  const items = NAV_ITEMS.filter(
-    (item) => !user || item.roles.includes(user.role),
-  );
+  const items = React.useMemo(() => {
+    if (!role) return [];
+    return NAV_ITEMS.filter((item) =>
+      (item.roles as readonly string[]).includes(role),
+    ).map((item) => ({
+      title: item.title,
+      url: item.url,
+      icon: item.icon as IconName,
+    }));
+  }, [role]);
+
+  const home = role ? homeForRole(role) : "/login";
 
   return (
-    <Sidebar collapsible="icon" {...props}>
-      <SidebarHeader>
-        <SidebarMenu>
-          <SidebarMenuItem>
-            <SidebarMenuButton size="lg" render={<Link href="/dashboard" />}>
-                <div className="flex aspect-square size-8 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground">
-                  <LayoutDashboard className="size-4" />
+    <Sidebar
+      collapsible="icon"
+      className={cn(
+        // Deja que el volcanic se vea (los tokens del tema siguen aplicando)
+        "[--sidebar:transparent]",
+        className,
+      )}
+      {...props}
+    >
+      {/* Backdrop idéntico a AppBackdrop, pero en el espacio del sidebar */}
+      <div className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
+        <div className="absolute inset-0 bg-background dark:bg-[oklch(0.1_0.006_145)]" />
+        <div
+          className="absolute inset-0 opacity-100 dark:opacity-55"
+          style={{ maskImage: FADE, WebkitMaskImage: FADE }}
+        >
+          <VolcanicOliveBackground vignette={false} grain={false} />
+        </div>
+        <div className="absolute inset-0 dark:bg-[linear-gradient(to_bottom,transparent_45%,oklch(0.07_0.004_145)_100%)]" />
+      </div>
+
+      <div className="relative z-10 flex h-full w-full flex-col">
+        <SidebarHeader>
+          <SidebarMenu>
+            <SidebarMenuItem>
+              <SidebarMenuButton
+                size="lg"
+                tooltip="Recepción"
+                render={<Link href={home} />}
+              >
+                <div className="flex aspect-square size-8 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-sm">
+                  <Building2 className="size-4" aria-hidden />
                 </div>
                 <div className="grid flex-1 text-left text-sm leading-tight">
-                  <span className="truncate font-medium">Reception</span>
+                  <span className="truncate font-semibold">Recepción</span>
                   <span className="truncate text-xs text-muted-foreground">
-                    Control de acceso
+                    Panel operativo
                   </span>
                 </div>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
-        </SidebarMenu>
-      </SidebarHeader>
-      <SidebarContent>
-        <NavMain items={items} />
-      </SidebarContent>
-      <SidebarFooter>{user && <NavUser user={user} />}</SidebarFooter>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          </SidebarMenu>
+        </SidebarHeader>
+
+        <SidebarSeparator className="mx-0" />
+
+        <SidebarContent>
+          <NavMain items={items} />
+        </SidebarContent>
+
+        <SidebarSeparator className="mx-0" />
+
+        <SidebarFooter>
+          <NavUser />
+        </SidebarFooter>
+      </div>
+
+      <SidebarRail />
     </Sidebar>
   );
 }

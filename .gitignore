@@ -43,7 +43,7 @@ yarn-error.log*
 next-env.d.ts
 
 # Reportes generados por las suites (se adjuntan en el zip de entrega)
-reports/
+.reports/
 
 # Playwright
 test-results/

@@ -1,7 +1,8 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ChevronsUpDown, LogOut, User as UserIcon } from "lucide-react";
+import { ChevronsUpDown, LayoutPanelLeft, LogOut } from "lucide-react";
 
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
@@ -19,39 +20,44 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@/components/ui/sidebar";
-import type { UserRead } from "@/types/api";
-import { useAuth } from "@/components/providers/auth-provider";
+import { useAuth } from "@/features/auth/auth-provider";
+import { homeForRole } from "@/lib/auth/permissions";
+import { ROLE_LABEL } from "@/lib/constants/roles";
 
-const ROLE_LABEL: Record<UserRead["role"], string> = {
-  admin: "Administrador",
-  guard: "Guardia",
-  professor: "Profesor",
-  student: "Estudiante",
-  visitor: "Visitante",
-};
-
-function initials(name: string) {
-  return name
-    .split(" ")
-    .filter(Boolean)
+function initials(name: string | null | undefined, fallback: string): string {
+  const source = (name ?? "").trim() || fallback;
+  return source
+    .split(/\s+/)
     .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase())
+    .map((s) => s[0]?.toUpperCase() ?? "")
     .join("");
 }
 
-export function NavUser({ user }: { user: UserRead }) {
+function UserAvatar({ label }: { label: string }) {
+  return (
+    <Avatar className="size-8 rounded-lg">
+      <AvatarFallback className="rounded-lg bg-primary/10 text-xs font-semibold text-primary">
+        {label}
+      </AvatarFallback>
+    </Avatar>
+  );
+}
+
+export function NavUser() {
   const { isMobile } = useSidebar();
-  const { logout } = useAuth();
+  const { user, logout } = useAuth();
   const router = useRouter();
 
+  if (!user) return null;
+
+  const display = user.full_name ?? user.email;
+  const role = ROLE_LABEL[user.role] ?? user.role;
+  const home = homeForRole(user.role);
+  const avatarLabel = initials(user.full_name, user.email);
+
   async function handleLogout() {
-    try {
-      await logout();
-    } catch (error) {
-      console.error("Error al cerrar sesión:", error);
-    } finally {
-      router.push("/login");
-    }
+    await logout();
+    router.replace("/login");
   }
 
   return (
@@ -62,41 +68,36 @@ export function NavUser({ user }: { user: UserRead }) {
             render={
               <SidebarMenuButton
                 size="lg"
-                className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
+                tooltip={display}
+                className="data-popup-open:bg-sidebar-accent data-popup-open:text-sidebar-accent-foreground"
               />
             }
           >
-            <Avatar className="h-8 w-8 rounded-lg">
-              <AvatarFallback className="rounded-lg">
-                {initials(user.full_name)}
-              </AvatarFallback>
-            </Avatar>
+            <UserAvatar label={avatarLabel} />
             <div className="grid flex-1 text-left text-sm leading-tight">
-              <span className="truncate font-medium">{user.full_name}</span>
+              <span className="truncate font-medium">{display}</span>
               <span className="truncate text-xs text-muted-foreground">
-                {ROLE_LABEL[user.role]}
+                {role}
               </span>
             </div>
-            <ChevronsUpDown className="ml-auto size-4" />
+            <ChevronsUpDown
+              className="ml-auto size-4 text-muted-foreground"
+              aria-hidden
+            />
           </DropdownMenuTrigger>
+
           <DropdownMenuContent
-            className="w-(--radix-dropdown-menu-trigger-width) min-w-56 rounded-lg"
+            className="min-w-56 rounded-lg"
             side={isMobile ? "bottom" : "right"}
             align="end"
-            sideOffset={4}
+            sideOffset={8}
           >
             <DropdownMenuGroup>
               <DropdownMenuLabel className="p-0 font-normal">
                 <div className="flex items-center gap-2 px-1 py-1.5 text-left text-sm">
-                  <Avatar className="h-8 w-8 rounded-lg">
-                    <AvatarFallback className="rounded-lg">
-                      {initials(user.full_name)}
-                    </AvatarFallback>
-                  </Avatar>
+                  <UserAvatar label={avatarLabel} />
                   <div className="grid flex-1 text-left text-sm leading-tight">
-                    <span className="truncate font-medium">
-                      {user.full_name}
-                    </span>
+                    <span className="truncate font-medium">{display}</span>
                     <span className="truncate text-xs text-muted-foreground">
                       {user.email}
                     </span>
@@ -104,18 +105,20 @@ export function NavUser({ user }: { user: UserRead }) {
                 </div>
               </DropdownMenuLabel>
             </DropdownMenuGroup>
+
             <DropdownMenuSeparator />
+
             <DropdownMenuGroup>
-              <DropdownMenuItem>
-                <a href="/dashboard">
-                  <UserIcon />
-                  Mi perfil
-                </a>
+              <DropdownMenuItem render={<Link href={home} />}>
+                <LayoutPanelLeft aria-hidden />
+                Mi panel
               </DropdownMenuItem>
             </DropdownMenuGroup>
+
             <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={() => handleLogout()}>
-              <LogOut />
+
+            <DropdownMenuItem variant="destructive" onClick={handleLogout}>
+              <LogOut aria-hidden />
               Cerrar sesión
             </DropdownMenuItem>
           </DropdownMenuContent>

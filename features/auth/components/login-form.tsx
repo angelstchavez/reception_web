@@ -1,34 +1,27 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { cn } from "@/lib/utils";
+import { AlertCircle, Eye, EyeOff, Loader2 } from "lucide-react";
+
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import {
-  Field,
-  FieldDescription,
-  FieldGroup,
-  FieldLabel,
-} from "@/components/ui/field";
+import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { ApiError } from "@/lib/api-client";
-import { useAuth } from "@/components/providers/auth-provider";
+import { ApiError } from "@/lib/api/errors";
+import { cn } from "@/lib/utils";
+
+import { useAuth } from "../auth-provider";
 
 function loginErrorMessage(err: unknown): string {
   if (err instanceof ApiError) {
     if (err.status === 401) return "Correo o contraseña incorrectos.";
     if (err.status === 429)
-      return "Demasiados intentos. Espera un minuto e inténtalo de nuevo.";
+      return "Demasiados intentos. Inténtalo de nuevo en unos minutos.";
     return err.message || "No se pudo iniciar sesión.";
   }
-  return "No se pudo iniciar sesión. Revisa tu conexión e inténtalo de nuevo.";
+  return "No se pudo iniciar sesión.";
 }
 
 export function LoginForm({
@@ -40,15 +33,24 @@ export function LoginForm({
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (loading) return;
+
+    const cleanEmail = email.trim();
+    if (!cleanEmail || !password) {
+      setError("Ingresa tu correo y tu contraseña.");
+      return;
+    }
+
     setError(null);
     setLoading(true);
     try {
-      await login(email, password);
+      await login(cleanEmail, password);
       router.replace("/dashboard");
       router.refresh();
     } catch (err) {
@@ -58,73 +60,110 @@ export function LoginForm({
     }
   }
 
+  const invalid = error ? true : undefined;
+  const describedBy = error ? "login-error" : undefined;
+
   return (
-    <div className={cn("flex flex-col gap-6", className)} {...props}>
-      <Card className="border-primary/10 shadow-xl shadow-primary/5">
-        <CardHeader className="gap-3 pb-4 text-center"><div className="mx-auto flex size-11 items-center justify-center rounded-2xl bg-primary/10 text-primary"><span className="text-lg font-semibold">R</span></div>
-          <CardTitle className="text-xl">Bienvenido de nuevo</CardTitle>
-          <CardDescription>
-            Inicia sesión con tu correo institucional
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <form onSubmit={handleSubmit} noValidate>
-            <FieldGroup>
-              <Field>
-                <FieldLabel htmlFor="email">Correo electrónico</FieldLabel>
-                <Input
-                  id="email"
-                  type="email"
-                  placeholder="usuario@unicesar.edu.co"
-                  autoComplete="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  disabled={loading}
-                  required
-                />
-              </Field>
-              <Field>
-                <div className="flex items-center">
-                  <FieldLabel htmlFor="password">Contraseña</FieldLabel>
-                  <a
-                    href="#"
-                    className="ml-auto text-sm text-primary underline-offset-4 hover:underline"
-                  >
-                    ¿Olvidaste tu contraseña?
-                  </a>
-                </div>
-                <Input
-                  id="password"
-                  type="password"
-                  autoComplete="current-password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  disabled={loading}
-                  required
-                />
-              </Field>
-              {error && (
-                <p role="alert" className="text-sm text-destructive">
-                  {error}
-                </p>
-              )}
-              <Field>
-                <Button type="submit" disabled={loading}>
-                  {loading ? "Iniciando sesión..." : "Iniciar sesión"}
-                </Button>
-                <FieldDescription className="text-center">
-                  ¿No tienes una cuenta? <a href="/register">Regístrate</a>
-                </FieldDescription>
-              </Field>
-            </FieldGroup>
-          </form>
-        </CardContent>
-      </Card>
-      <FieldDescription className="px-6 text-center">
-        Al hacer clic en continuar, aceptas nuestros{" "}
-        <a href="#">Términos de Servicio</a> y nuestra{" "}
-        <a href="#">Política de Privacidad</a>.
-      </FieldDescription>
+    <div className={cn("space-y-6", className)} {...props}>
+      <form onSubmit={handleSubmit} noValidate>
+        <FieldGroup>
+          {error ? (
+            <Alert variant="destructive" id="login-error">
+              <AlertCircle aria-hidden />
+              <AlertDescription>{error}</AlertDescription>
+            </Alert>
+          ) : null}
+
+          <Field>
+            <FieldLabel htmlFor="email">Correo electrónico</FieldLabel>
+            <Input
+              id="email"
+              type="email"
+              inputMode="email"
+              placeholder="usuario@unicesar.edu.co"
+              autoComplete="email"
+              autoFocus
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              disabled={loading}
+              aria-invalid={invalid}
+              aria-describedby={describedBy}
+              className="h-10"
+            />
+          </Field>
+
+          <Field>
+            <FieldLabel htmlFor="password">Contraseña</FieldLabel>
+            <div className="relative">
+              <Input
+                id="password"
+                type={showPassword ? "text" : "password"}
+                autoComplete="current-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                disabled={loading}
+                aria-invalid={invalid}
+                aria-describedby={describedBy}
+                className="h-10 pr-11"
+              />
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="absolute right-1 top-1/2 size-8 -translate-y-1/2 text-muted-foreground"
+                onClick={() => setShowPassword((v) => !v)}
+                disabled={loading}
+                aria-label={
+                  showPassword ? "Ocultar contraseña" : "Mostrar contraseña"
+                }
+                aria-pressed={showPassword}
+              >
+                {showPassword ? <EyeOff aria-hidden /> : <Eye aria-hidden />}
+              </Button>
+            </div>
+          </Field>
+
+          <Button type="submit" size="lg" className="w-full" disabled={loading}>
+            {loading ? (
+              <>
+                <Loader2 className="animate-spin" aria-hidden />
+                Iniciando sesión…
+              </>
+            ) : (
+              "Iniciar sesión"
+            )}
+          </Button>
+        </FieldGroup>
+      </form>
+
+      <div className="space-y-3 text-center text-sm text-muted-foreground">
+        <p>
+          ¿Problemas para ingresar?{" "}
+          <Link
+            href="/contact"
+            className="font-medium text-foreground underline-offset-4 hover:underline"
+          >
+            Contacta a soporte
+          </Link>
+        </p>
+        <p className="text-xs">
+          Al iniciar sesión aceptas los{" "}
+          <Link
+            href="/terms"
+            className="underline underline-offset-4 hover:text-foreground"
+          >
+            Términos de Servicio
+          </Link>{" "}
+          y la{" "}
+          <Link
+            href="/privacy"
+            className="underline underline-offset-4 hover:text-foreground"
+          >
+            Política de Privacidad
+          </Link>
+          .
+        </p>
+      </div>
     </div>
   );
 }

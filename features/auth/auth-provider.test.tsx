@@ -1,164 +1,101 @@
+// features/auth/auth-provider.test.tsx
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { renderHook, act, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 
-const { mockAuthService } = vi.hoisted(() => ({
-  mockAuthService: {
+import type { UserRead } from "@/types";
+import { AuthProvider, useAuth } from "./auth-provider";
+import { authService } from "./services/auth.service";
+
+vi.mock("./services/auth.service", () => ({
+  authService: {
     login: vi.fn(),
-    register: vi.fn(),
     logout: vi.fn(),
     me: vi.fn(),
     refresh: vi.fn(),
   },
 }));
 
-vi.mock("@/lib/services/auth.service", () => ({
-  authService: mockAuthService,
-}));
+const mocked = vi.mocked(authService);
 
-import { AuthProvider, useAuth } from "@/components/providers/auth-provider";
+const adminUser = {
+  id: "u-1",
+  email: "admin@example.com",
+  full_name: "Admin Uno",
+  role: "admin",
+} as unknown as UserRead;
 
 function wrapper({ children }: { children: ReactNode }) {
   return <AuthProvider>{children}</AuthProvider>;
 }
 
-const sampleUser = {
-  id: "u1",
-  email: "admin@u.edu.co",
-  full_name: "Admin",
-  role: "admin" as const,
-  is_active: true,
-  access_expires_at: null,
-  created_at: "2024-01-01T00:00:00Z",
-};
-
 describe("AuthProvider", () => {
   beforeEach(() => {
-    mockAuthService.login.mockReset();
-    mockAuthService.logout.mockReset();
-    mockAuthService.me.mockReset();
-    vi.spyOn(console, "warn").mockImplementation(() => {});
+    vi.clearAllMocks();
   });
 
-  it("pasa a 'authenticated' cuando me() responde OK al montar", async () => {
-    // Arrange
-    mockAuthService.me.mockResolvedValue(sampleUser);
-
-    // Act
+  it("arranca en loading=true y llama a me()", async () => {
+    mocked.me.mockResolvedValue(adminUser);
     const { result } = renderHook(() => useAuth(), { wrapper });
 
-    // Assert
-    expect(result.current.status).toBe("loading");
-    await waitFor(() => expect(result.current.status).toBe("authenticated"));
-    expect(result.current.user).toEqual(sampleUser);
+    expect(result.current.loading).toBe(true);
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    expect(mocked.me).toHaveBeenCalledTimes(1);
+    expect(result.current.user?.role).toBe("admin");
   });
 
-  it("pasa a 'unauthenticated' si me() rechaza (token vencido)", async () => {
-    // Arrange
-    mockAuthService.me.mockRejectedValue(new Error("401"));
-
-    // Act
+  it("si me() falla, user queda en null y loading=false", async () => {
+    mocked.me.mockRejectedValue(new Error("401"));
     const { result } = renderHook(() => useAuth(), { wrapper });
 
-    // Assert
-    await waitFor(() => expect(result.current.status).toBe("unauthenticated"));
+    await waitFor(() => expect(result.current.loading).toBe(false));
     expect(result.current.user).toBeNull();
   });
 
-  it("login guarda card_credential y refresca el usuario", async () => {
-    // Arrange
-    mockAuthService.me.mockResolvedValue(sampleUser);
-    mockAuthService.login.mockResolvedValue({
-      token_type: "bearer",
-      card_credential: "CARD-42",
-    });
+  it("login() persiste el usuario devuelto por el servicio", async () => {
+    mocked.me.mockResolvedValueOnce(adminUser); // mount
+    mocked.login.mockResolvedValue(adminUser);
+
     const { result } = renderHook(() => useAuth(), { wrapper });
-    await waitFor(() => expect(result.current.status).toBe("authenticated"));
+    await waitFor(() => expect(result.current.loading).toBe(false));
 
-    // Act
     await act(async () => {
-      await result.current.login("admin@u.edu.co", "secret");
+      await result.current.login("admin@example.com", "secret123");
     });
 
-    // Assert
-    expect(mockAuthService.login).toHaveBeenCalledWith(
-      "admin@u.edu.co",
-      "secret",
-    );
-    expect(result.current.cardCredential).toBe("CARD-42");
-    expect(result.current.user).toEqual(sampleUser);
+    expect(mocked.login).toHaveBeenCalledWith("admin@example.com", "secret123");
+    expect(result.current.user?.email).toBe("admin@example.com");
   });
 
-  it("logout limpia el estado aunque el servidor falle (resiliencia)", async () => {
-    // Arrange
-    mockAuthService.me.mockResolvedValue(sampleUser);
-    mockAuthService.logout.mockRejectedValue(new Error("red caída"));
+  it("logout() limpia user aunque el backend falle", async () => {
+    mocked.me.mockResolvedValueOnce(adminUser);
+    mocked.logout.mockRejectedValue(new Error("boom"));
+
     const { result } = renderHook(() => useAuth(), { wrapper });
     await waitFor(() => expect(result.current.user).not.toBeNull());
 
-    // Act
     await act(async () => {
       await result.current.logout();
     });
 
-    // Assert
-    expect(result.current.status).toBe("unauthenticated");
     expect(result.current.user).toBeNull();
-    expect(result.current.cardCredential).toBeNull();
   });
 
-  it("hasRole true cuando el rol del usuario está en la lista", async () => {
-    // Arrange
-    mockAuthService.me.mockResolvedValue(sampleUser);
+  it("refresh() vuelve a pedir /me y actualiza el usuario", async () => {
+    mocked.me.mockResolvedValueOnce(adminUser).mockResolvedValueOnce({
+      ...adminUser,
+      full_name: "Admin Renombrado",
+    } as UserRead);
+
     const { result } = renderHook(() => useAuth(), { wrapper });
-    await waitFor(() => expect(result.current.user).not.toBeNull());
+    await waitFor(() => expect(result.current.loading).toBe(false));
 
-    // Act
-    const allowed = result.current.hasRole("admin", "guard");
+    await act(async () => {
+      await result.current.refresh();
+    });
 
-    // Assert
-    expect(allowed).toBe(true);
+    expect(mocked.me).toHaveBeenCalledTimes(2);
+    expect(result.current.user?.full_name).toBe("Admin Renombrado");
   });
-
-  it("hasRole false sin usuario (caso límite)", async () => {
-    // Arrange
-    mockAuthService.me.mockRejectedValue(new Error("401"));
-    const { result } = renderHook(() => useAuth(), { wrapper });
-    await waitFor(() => expect(result.current.status).toBe("unauthenticated"));
-
-    // Act
-    const allowed = result.current.hasRole("admin");
-
-    // Assert
-    expect(allowed).toBe(false);
-  });
-});
-
-it("register delega en authService.register y devuelve el usuario", async () => {
-  // Arrange
-  mockAuthService.me.mockRejectedValue(new Error("401"));
-  const created = { ...sampleUser, id: "u2", role: "visitor" as const };
-  mockAuthService.register.mockResolvedValue(created);
-  const { result } = renderHook(() => useAuth(), { wrapper });
-  await waitFor(() => expect(result.current.status).toBe("unauthenticated"));
-
-  // Act
-  const user = await result.current.register({
-    email: "nuevo@u.edu.co",
-    full_name: "Nuevo",
-    password: "secret123",
-  });
-
-  // Assert
-  expect(user).toEqual(created);
-  expect(mockAuthService.register).toHaveBeenCalledWith({
-    email: "nuevo@u.edu.co",
-    full_name: "Nuevo",
-    password: "secret123",
-  });
-});
-
-import { afterEach } from "vitest";
-afterEach(() => {
-  vi.restoreAllMocks();
 });
