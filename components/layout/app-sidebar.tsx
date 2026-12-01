@@ -41,6 +41,7 @@ export function AppSidebar({
       title: item.title,
       url: item.url,
       icon: item.icon as IconName,
+      group: item.group,
     }));
   }, [role]);
 

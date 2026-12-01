@@ -14,3 +14,11 @@ export function formatMinutes(min: number | null | undefined): string {
   if (m === 0) return `${h} h`;
   return `${h} h ${m} min`;
 }
+
+export function formatPercent(value: number | null | undefined): string {
+  if (value === null || value === undefined) return "—";
+  return new Intl.NumberFormat(LOCALE, {
+    style: "percent",
+    maximumFractionDigits: 1,
+  }).format(value);
+}

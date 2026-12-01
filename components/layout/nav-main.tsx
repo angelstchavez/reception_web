@@ -13,39 +13,53 @@ import {
 
 import { ICON_MAP, type IconName } from "./icon-map";
 
-type NavItem = { title: string; url: string; icon: IconName };
+export type NavItem = {
+  title: string;
+  url: string;
+  icon: IconName;
+  group: string;
+};
 
 export function NavMain({ items }: { items: NavItem[] }) {
   const pathname = usePathname();
+  const groups = Array.from(new Set(items.map((item) => item.group)));
 
   return (
-    <SidebarGroup>
-      <SidebarGroupLabel>Panel</SidebarGroupLabel>
-      <SidebarMenu>
-        {items.map((item) => {
-          const Icon = ICON_MAP[item.icon];
-          const active =
-            pathname === item.url || pathname.startsWith(`${item.url}/`);
+    <>
+      {groups.map((group) => {
+        const groupItems = items.filter((item) => item.group === group);
+        if (groupItems.length === 0) return null;
+        return (
+          <SidebarGroup key={group}>
+            <SidebarGroupLabel>{group}</SidebarGroupLabel>
+            <SidebarMenu>
+              {groupItems.map((item) => {
+                const Icon = ICON_MAP[item.icon];
+                const active =
+                  pathname === item.url || pathname.startsWith(`${item.url}/`);
 
-          return (
-            <SidebarMenuItem key={item.url}>
-              <SidebarMenuButton
-                isActive={active}
-                tooltip={item.title}
-                render={
-                  <Link
-                    href={item.url}
-                    aria-current={active ? "page" : undefined}
-                  />
-                }
-              >
-                <Icon aria-hidden />
-                <span>{item.title}</span>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-          );
-        })}
-      </SidebarMenu>
-    </SidebarGroup>
+                return (
+                  <SidebarMenuItem key={item.url}>
+                    <SidebarMenuButton
+                      isActive={active}
+                      tooltip={item.title}
+                      render={
+                        <Link
+                          href={item.url}
+                          aria-current={active ? "page" : undefined}
+                        />
+                      }
+                    >
+                      <Icon aria-hidden />
+                      <span>{item.title}</span>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                );
+              })}
+            </SidebarMenu>
+          </SidebarGroup>
+        );
+      })}
+    </>
   );
 }

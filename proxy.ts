@@ -3,8 +3,9 @@ import { NextRequest, NextResponse } from "next/server";
 import { ACCESS_COOKIE, REFRESH_COOKIE } from "@/lib/auth/constants";
 import { canAccess, homeForRole } from "@/lib/auth/permissions";
 import { API_BASE_URL, refreshViaAPI } from "@/lib/gateway/upstream";
+import { sessionCookieOptions } from "@/lib/gateway/session-cookies";
 import type { UserRead } from "@/types";
-import { TokenPair } from "./lib/gateway/session-cookies";
+import type { TokenPair } from "@/lib/gateway/session-cookies";
 
 const LOGIN_PATH = "/login";
 const SIN_ACCESO = "/sin-acceso";
@@ -23,6 +24,17 @@ export const config = {
     "/reports/:path*",
     "/events/:path*",
     "/users/:path*",
+    "/visitors/:path*",
+    "/access-points/:path*",
+    "/readers/:path*",
+    "/vehicles/:path*",
+    "/vehicle-access/:path*",
+    "/academic/:path*",
+    "/groups/:path*",
+    "/enrollments/:path*",
+    "/attendance/:path*",
+    "/ble-attendance/:path*",
+    "/profile/:path*",
     "/sin-acceso",
   ],
 };
@@ -61,12 +73,7 @@ function applyRotatedTokens(
   res: NextResponse,
   tokens: { access_token: string; refresh_token?: string },
 ): void {
-  const opts = {
-    httpOnly: true as const,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "lax" as const,
-    path: "/",
-  };
+  const opts = sessionCookieOptions();
   res.cookies.set(ACCESS_COOKIE, tokens.access_token, opts);
   if (tokens.refresh_token) {
     res.cookies.set(REFRESH_COOKIE, tokens.refresh_token, opts);

@@ -4,11 +4,13 @@ export function PageHeader({
   title,
   description,
   actions,
+  children,
   className,
 }: {
   title: string;
   description?: string;
   actions?: React.ReactNode;
+  children?: React.ReactNode;
   className?: string;
 }) {
   return (
@@ -28,8 +30,8 @@ export function PageHeader({
           </p>
         ) : null}
       </div>
-      {actions ? (
-        <div className="flex shrink-0 items-center gap-2">{actions}</div>
+      {actions || children ? (
+        <div className="flex shrink-0 items-center gap-2">{actions ?? children}</div>
       ) : null}
     </div>
   );

@@ -1,18 +1,19 @@
 import type { TokenPair } from "./session-cookies";
 
-// ⚠️ Si lib/env.ts ya exporta la URL del backend, reemplaza esto por
-//    `import { env } from "@/lib/env"; const API_BASE_URL = env.API_URL;`
 export const API_BASE_URL =
   process.env.BACKEND_URL ??
   process.env.API_URL ??
   process.env.NEXT_PUBLIC_API_URL ??
   "http://localhost:8000";
 
+export type UpstreamBody = BodyInit | null | undefined;
+
 export type UpstreamCall = {
   path: string;
   method: string;
-  body?: string;
+  body?: UpstreamBody;
   accessToken?: string;
+  contentType?: string | null;
 };
 
 export async function callUpstream({
@@ -20,13 +21,21 @@ export async function callUpstream({
   method,
   body,
   accessToken,
+  contentType,
 }: UpstreamCall): Promise<Response> {
+  const headers = new Headers();
+  if (accessToken) headers.set("Authorization", `Bearer ${accessToken}`);
+  if (body !== undefined && body !== null) {
+    if (contentType) {
+      headers.set("Content-Type", contentType);
+    } else if (!(body instanceof FormData) && !(body instanceof URLSearchParams)) {
+      headers.set("Content-Type", "application/json");
+    }
+  }
+
   return fetch(`${API_BASE_URL}/${path.replace(/^\/+/, "")}`, {
     method,
-    headers: {
-      ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
-      ...(body !== undefined ? { "Content-Type": "application/json" } : {}),
-    },
+    headers,
     body,
     cache: "no-store",
   });
@@ -36,13 +45,10 @@ export async function refreshViaAPI(
   refreshToken: string,
 ): Promise<TokenPair | null> {
   try {
-    const form = new URLSearchParams();
-    form.set("refresh_token", refreshToken);
-
     const res = await fetch(`${API_BASE_URL}/auth/refresh`, {
       method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body: form.toString(),
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ refresh_token: refreshToken }),
       cache: "no-store",
     });
     if (!res.ok) return null;
@@ -57,13 +63,20 @@ export async function refreshViaAPI(
 export async function callWithRefreshRetry(args: {
   path: string;
   method: string;
-  body?: string;
+  body?: UpstreamBody;
   accessToken: string;
   refreshToken?: string;
+  contentType?: string | null;
 }): Promise<{ response: Response; rotated?: TokenPair }> {
-  const { path, method, body, accessToken, refreshToken } = args;
+  const { path, method, body, accessToken, refreshToken, contentType } = args;
 
-  const first = await callUpstream({ path, method, body, accessToken });
+  const first = await callUpstream({
+    path,
+    method,
+    body,
+    accessToken,
+    contentType,
+  });
   if (first.status !== 401 || !refreshToken) return { response: first };
 
   const rotated = await refreshViaAPI(refreshToken);
@@ -74,6 +87,7 @@ export async function callWithRefreshRetry(args: {
     method,
     body,
     accessToken: rotated.access_token,
+    contentType,
   });
   return { response: retried, rotated };
 }

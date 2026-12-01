@@ -8,12 +8,14 @@ export type TokenPair = {
   refresh_token?: string;
 };
 
-const isProd = process.env.NODE_ENV === "production";
+export function sessionCookieOptions() {
+  const secure = process.env.COOKIE_SECURE
+    ? process.env.COOKIE_SECURE !== "false"
+    : process.env.NODE_ENV === "production";
 
-function cookieOptions() {
   return {
     httpOnly: true as const,
-    secure: isProd,
+    secure,
     sameSite: "lax" as const,
     path: "/",
   };
@@ -21,9 +23,10 @@ function cookieOptions() {
 
 export async function setSession(tokens: TokenPair): Promise<void> {
   const jar = await cookies();
-  jar.set(ACCESS_COOKIE, tokens.access_token, cookieOptions());
+  const opts = sessionCookieOptions();
+  jar.set(ACCESS_COOKIE, tokens.access_token, opts);
   if (tokens.refresh_token) {
-    jar.set(REFRESH_COOKIE, tokens.refresh_token, cookieOptions());
+    jar.set(REFRESH_COOKIE, tokens.refresh_token, opts);
   }
 }
 
@@ -37,9 +40,10 @@ export function setSessionOnResponse(
   res: NextResponse,
   tokens: TokenPair,
 ): NextResponse {
-  res.cookies.set(ACCESS_COOKIE, tokens.access_token, cookieOptions());
+  const opts = sessionCookieOptions();
+  res.cookies.set(ACCESS_COOKIE, tokens.access_token, opts);
   if (tokens.refresh_token) {
-    res.cookies.set(REFRESH_COOKIE, tokens.refresh_token, cookieOptions());
+    res.cookies.set(REFRESH_COOKIE, tokens.refresh_token, opts);
   }
   return res;
 }
