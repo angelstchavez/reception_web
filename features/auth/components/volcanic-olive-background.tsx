@@ -1,18 +1,17 @@
+
 import { cn } from "@/lib/utils";
 
 /**
- * Fondo "Volcanic" con los tonos del verde primario (matiz 145).
- * Los colores salen de las variables `--volcano-*` de globals.css, que
- * cambian con el tema (:root = claro, .dark = oscuro). Para forzar la versión
- * oscura en una zona aunque el tema sea claro (p. ej. el panel del login),
- * envuélvela en un elemento con la clase `dark`.
+ * Fondo "Volcanic" con paleta oscura permanente.
+ *
+ * Fuerza el tema dark independientemente del tema global de la aplicación.
+ * Utiliza las variables --volcano-* definidas en globals.css dentro de .dark.
  *
  * Decorativo: no recibe foco ni clics. Colócalo como primer hijo de un
- * contenedor `relative overflow-hidden` y pon el contenido con `relative`.
+ * contenedor relative overflow-hidden y pon el contenido con relative.
  *
- * Las capas se apilan en orden DOM (abajo → arriba): degradado → puntos →
- * brillos → viñeta → grano. (El snippet original usaba z-index negativos
- * invertidos y el degradado tapaba al resto.)
+ * Capas (abajo → arriba):
+ * degradado → puntos → brillos → viñeta → grano.
  */
 
 const NOISE = `url("data:image/svg+xml,${encodeURIComponent(
@@ -25,16 +24,16 @@ export function VolcanicOliveBackground({
   grain = true,
 }: {
   className?: string;
-  /** Oscurece bordes y parte inferior (solo tiene sentido en la versión oscura). */
+  /** Oscurece los bordes y la parte inferior. */
   vignette?: boolean;
-  /** Grano fino. En fondos de app conviene apagarlo: aclara los negros. */
+  /** Añade una textura de grano fino. */
   grain?: boolean;
 }) {
   return (
     <div
-      aria-hidden
+      aria-hidden="true"
       className={cn(
-        "pointer-events-none absolute inset-0 isolate overflow-hidden",
+        "dark pointer-events-none absolute inset-0 isolate overflow-hidden",
         className,
       )}
     >
@@ -47,7 +46,7 @@ export function VolcanicOliveBackground({
         }}
       />
 
-      {/* 2. Retícula de puntos (dos mallas desfasadas) */}
+      {/* 2. Retícula de puntos */}
       <div
         className="absolute inset-0"
         style={{
@@ -68,7 +67,7 @@ export function VolcanicOliveBackground({
       />
 
       {/* 4. Viñeta */}
-      {vignette ? (
+      {vignette && (
         <div
           className="absolute inset-0"
           style={{
@@ -76,15 +75,18 @@ export function VolcanicOliveBackground({
               "radial-gradient(circle at center, transparent 25%, rgba(0,0,0,0.21) 58%, rgba(0,0,0,0.91) 100%), linear-gradient(to bottom, transparent 45%, rgba(0,0,0,0.78) 100%)",
           }}
         />
-      ) : null}
+      )}
 
       {/* 5. Grano */}
-      {grain ? (
+      {grain && (
         <div
           className="absolute inset-0 mix-blend-soft-light"
-          style={{ opacity: 0.23, backgroundImage: NOISE }}
+          style={{
+            opacity: 0.23,
+            backgroundImage: NOISE,
+          }}
         />
-      ) : null}
+      )}
     </div>
   );
 }

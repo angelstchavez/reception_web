@@ -5,6 +5,7 @@ export const ROUTE_ACCESS = {
   "/reports": ["admin", "coordinador"],
   "/events": ["admin", "guard"],
   "/users": ["admin"],
+  "/professors": ["admin"],
   "/visitors": ["admin", "guard"],
   "/access-points": ["admin"],
   "/readers": ["admin"],
@@ -42,6 +43,7 @@ export const NAV_ITEMS = [
   { title: "Visitantes", url: "/visitors", icon: "UserPlus", group: "Operación", roles: ["admin", "guard"] },
 
   { title: "Usuarios", url: "/users", icon: "UsersRound", group: "Catálogo", roles: ["admin"] },
+  { title: "Profesores", url: "/professors", icon: "GraduationCap", group: "Académico", roles: ["admin"] },
   { title: "Vehículos", url: "/vehicles", icon: "Car", group: "Catálogo", roles: ["admin", "guard"] },
   { title: "Puntos de acceso", url: "/access-points", icon: "DoorOpen", group: "Catálogo", roles: ["admin"] },
   { title: "Lectores", url: "/readers", icon: "Radio", group: "Catálogo", roles: ["admin"] },

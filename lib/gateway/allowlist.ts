@@ -21,6 +21,8 @@ export const ALLOWED_ROUTES: ReadonlyArray<AllowedRoute> = [
   // Auth
   r(["POST"], "auth/(login|refresh|logout)"),
   r(["GET"], "auth/me"),
+  r(["POST"], "auth/register-academic"),
+
 
   // Uploads
   r(["POST"], "uploads"),

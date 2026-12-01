@@ -1,10 +1,6 @@
 import type { TokenPair } from "./session-cookies";
 
-export const API_BASE_URL =
-  process.env.BACKEND_URL ??
-  process.env.API_URL ??
-  process.env.NEXT_PUBLIC_API_URL ??
-  "http://localhost:8000";
+export const API_BASE_URL = (process.env.RECEPTION_API_URL ?? process.env.BACKEND_URL ?? process.env.API_URL ?? process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000").replace(/\/$/, "");
 
 export type UpstreamBody = BodyInit | null | undefined;
 
@@ -91,3 +87,4 @@ export async function callWithRefreshRetry(args: {
   });
   return { response: retried, rotated };
 }
+
