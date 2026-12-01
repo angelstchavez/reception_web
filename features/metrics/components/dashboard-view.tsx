@@ -1,23 +1,24 @@
-/* eslint-disable react-hooks/set-state-in-effect */
 "use client";
 
 import dynamic from "next/dynamic";
 import { useEffect, useMemo, useState } from "react";
 import { formatDistanceToNow } from "date-fns";
-import { RefreshCw } from "lucide-react";
+import { CarFront, Clock3, RefreshCw, ShieldAlert, Users } from "lucide-react";
 
 import { ChartCard } from "@/components/data/chart-card";
 import { ChartSkeleton } from "@/components/data/chart-skeleton";
 import { EmptyState } from "@/components/data/empty-state";
 import { ErrorState } from "@/components/data/error-state";
 import { PageHeader } from "@/components/layout/page-header";
+import { StatCard } from "@/components/data/stat-card";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useUrlState } from "@/hooks/use-url-state";
-import { toApiDate } from "@/lib/format/date";
+import { formatInt, formatMinutes } from "@/lib/format/number";
 import { RecentEventsCard } from "@/features/events/components/recent-events-card";
 import { useAuth } from "@/features/auth/auth-provider";
 
-import { useAccessMetrics } from "../hooks/use-access-metrics";
+import { useAccessMetrics, useAttendanceMetrics, useVehicleMetrics } from "../hooks/use-access-metrics";
 import {
   busiestHourLabel,
   fillHours,
@@ -25,199 +26,236 @@ import {
   normalizeDenials,
   normalizePoints,
   normalizeRoles,
+  sumHours,
 } from "../lib/normalize";
-import { dayCount } from "../lib/range";
-import type { DateRange } from "../types";
+import { presetToRange } from "../lib/range";
+import type { RangePreset } from "../types";
 import { DateRangePicker } from "./date-range-picker";
-import { DenialReasonsList } from "./denial-reasons-card";
-import { KpiGrid } from "./kpi-grid";
 
 const HourlyFlowChart = dynamic(
   () => import("./hourly-flow-chart").then((m) => m.HourlyFlowChart),
-  { ssr: false, loading: () => <ChartSkeleton /> },
+  { ssr: false, loading: () => <ChartSkeleton className="h-64 border-0 p-0" /> },
 );
-
 const DailyEntriesChart = dynamic(
   () => import("./daily-entries-chart").then((m) => m.DailyEntriesChart),
-  { ssr: false, loading: () => <ChartSkeleton /> },
+  { ssr: false, loading: () => <ChartSkeleton className="h-64 border-0 p-0" /> },
 );
-
 const RoleDistributionChart = dynamic(
-  () =>
-    import("./role-distribution-chart").then((m) => m.RoleDistributionChart),
-  { ssr: false, loading: () => <ChartSkeleton /> },
+  () => import("./role-distribution-chart").then((m) => m.RoleDistributionChart),
+  { ssr: false, loading: () => <ChartSkeleton className="h-64 border-0 p-0" /> },
 );
-
 const AccessPointChart = dynamic(
   () => import("./access-point-chart").then((m) => m.AccessPointChart),
-  { ssr: false, loading: () => <ChartSkeleton /> },
+  { ssr: false, loading: () => <ChartSkeleton className="h-64 border-0 p-0" /> },
 );
 
+function isPreset(v: string): v is RangePreset {
+  return v === "today" || v === "7d" || v === "30d" || v === "month";
+}
+
 export function DashboardView() {
-  const [urlState, setUrlState] = useUrlState();
   const { user } = useAuth();
+  const [urlState, setUrlState] = useUrlState();
+  const preset = typeof urlState.range === "string" ? urlState.range : "today";
+  const from = typeof urlState.from === "string" ? urlState.from : "";
+  const to = typeof urlState.to === "string" ? urlState.to : "";
 
-  const range: DateRange = useMemo(
-    () => ({
-      from: urlState.from ?? toApiDate(new Date()),
-      to: urlState.to ?? urlState.from ?? toApiDate(new Date()),
-    }),
-    [urlState.from, urlState.to],
-  );
+  useEffect(() => {
+    if (from && to) return;
+    const r = presetToRange(isPreset(preset) ? preset : "today");
+    setUrlState({ range: preset, from: r.from, to: r.to });
+  }, [from, to, preset, setUrlState]);
 
-  const { data, error, isLoading, isValidating, mutate } = useAccessMetrics(
-    range,
-    {
-      refreshInterval: 30_000,
-    },
-  );
+  const range = useMemo(() => {
+    if (from && to) return { from, to };
+    return presetToRange(isPreset(preset) ? preset : "today");
+  }, [from, to, preset]);
+
+  const onRangeChange = (r: { from: string; to: string }, p: RangePreset | "custom") => {
+    setUrlState({ range: p, from: r.from, to: r.to });
+  };
+
+  const access = useAccessMetrics(range, { refreshInterval: 30_000 });
+  const vehicles = useVehicleMetrics(range, { refreshInterval: 60_000 });
+  const attendance = useAttendanceMetrics(range, { refreshInterval: 60_000 });
 
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
-
   useEffect(() => {
-    if (data) setLastUpdated(new Date());
-  }, [data]);
-
-  // Tick para refrescar el "hace X" sin depender de re-render por SWR.
-  const [, setTick] = useState(0);
-
-  useEffect(() => {
-    const id = setInterval(() => setTick((t) => t + 1), 30_000);
-    return () => clearInterval(id);
-  }, []);
+    if (!access.data) return;
+    const id = window.setTimeout(() => setLastUpdated(new Date()), 0);
+    return () => window.clearTimeout(id);
+  }, [access.data]);
 
   const hours = useMemo(
-    () => fillHours(data?.entries_by_hour, data?.exits_by_hour),
-    [data],
+    () => fillHours(access.data?.entries_by_hour, access.data?.exits_by_hour),
+    [access.data?.entries_by_hour, access.data?.exits_by_hour],
   );
-
-  const days = useMemo(() => normalizeDays(data?.entries_by_day), [data]);
-
+  const days = useMemo(() => normalizeDays(access.data?.entries_by_day), [access.data?.entries_by_day]);
   const roles = useMemo(
-    () => normalizeRoles(data?.distribution_by_role),
-    [data],
+    () => normalizeRoles(access.data?.distribution_by_role),
+    [access.data?.distribution_by_role],
   );
+  const points = useMemo(
+    () => normalizePoints(access.data?.access_by_point).slice(0, 8),
+    [access.data?.access_by_point],
+  );
+  const denials = useMemo(() => normalizeDenials(access.data?.denied_reasons), [access.data?.denied_reasons]);
 
-  const points = useMemo(() => normalizePoints(data?.access_by_point), [data]);
+  const totalEntries = sumHours(hours, "entries");
+  const totalExits = sumHours(hours, "exits");
+  const totalDenials = denials.reduce((acc, item) => acc + item.count, 0);
+  const busyLabel = busiestHourLabel(access.data?.busiest_hour);
+  const noActivity =
+    !!access.data &&
+    hours.every((p) => p.entries === 0 && p.exits === 0) &&
+    (access.data.people_currently_inside ?? 0) === 0;
 
-  const denial = useMemo(() => normalizeDenials(data?.denied_reasons), [data]);
-
-  const showDailyChart = dayCount(range) > 1;
-  const peak = busiestHourLabel(data?.busiest_hour);
-
-  const updatedLabel = lastUpdated
-    ? `Actualizado ${formatDistanceToNow(lastUpdated, {
-        addSuffix: true,
-      })}`
-    : "Cargando…";
+  const refreshing = access.isValidating || vehicles.isValidating || attendance.isValidating;
+  const refreshAll = () => {
+    void Promise.all([access.mutate(), vehicles.mutate(), attendance.mutate()]);
+  };
 
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Dashboard operativo"
-        description="Estado del flujo de accesos en el rango seleccionado."
-        actions={
-          <>
-            <span
-              className="hidden text-xs text-muted-foreground sm:inline"
-              aria-live="polite"
-            >
-              {updatedLabel}
-            </span>
+        title="Dashboard"
+        description="Resumen operativo del campus. Las personas dentro son estado en vivo; el resto responde al rango seleccionado."
+      >
+        <div className="flex flex-wrap items-center gap-2">
+          <DateRangePicker value={range} onChange={onRangeChange} />
+          <Button variant="outline" size="icon" onClick={refreshAll} aria-label="Actualizar métricas">
+            <RefreshCw className={refreshing ? "animate-spin" : ""} aria-hidden />
+          </Button>
+        </div>
+      </PageHeader>
 
-            <DateRangePicker
-              value={range}
-              onChange={(r) => setUrlState({ from: r.from, to: r.to })}
-            />
+      <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+        {lastUpdated ? (
+          <span aria-live="polite" aria-atomic="true">
+            Actualizado {formatDistanceToNow(lastUpdated, { addSuffix: true })}
+          </span>
+        ) : null}
+        {busyLabel ? <Badge variant="secondary">Hora pico: {busyLabel}</Badge> : null}
+        <Badge variant="outline">Rango: {range.from} a {range.to}</Badge>
+      </div>
 
-            <Button
-              variant="outline"
-              size="icon"
-              onClick={() => mutate()}
-              disabled={isValidating}
-              aria-label="Actualizar datos"
-            >
-              <RefreshCw
-                className={isValidating ? "animate-spin" : undefined}
-              />
-            </Button>
-          </>
-        }
-      />
-
-      {error ? (
-        <ErrorState error={error} onRetry={() => mutate()} />
-      ) : !isLoading && !data ? (
-        <EmptyState
-          title="Sin métricas para el rango"
-          description="Prueba con otro rango de fechas."
-        />
+      {access.error && !access.data ? (
+        <ErrorState error={access.error} onRetry={() => void access.mutate()} />
       ) : (
         <>
-          <KpiGrid
-            loading={isLoading}
-            peopleInside={data?.people_currently_inside}
-            entries={undefined}
-            exits={undefined}
-            avgStay={data?.average_stay_minutes}
-            denied={data?.denied_access_count}
-            hours={hours}
-          />
+          <section aria-labelledby="access-overview" className="space-y-3">
+            <div className="flex items-center gap-2">
+              <Users className="size-4 text-muted-foreground" aria-hidden />
+              <h2 id="access-overview" className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+                Acceso peatonal
+              </h2>
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+              <StatCard label="Personas dentro" value={formatInt(access.data?.people_currently_inside)} hint="Estado en vivo" loading={access.isLoading && !access.data} />
+              <StatCard label="Entradas" value={formatInt(totalEntries)} hint="Total en el rango" loading={access.isLoading && !access.data} />
+              <StatCard label="Salidas" value={formatInt(totalExits)} hint="Total en el rango" loading={access.isLoading && !access.data} />
+              <StatCard label="Permanencia promedio" value={formatMinutes(access.data?.average_stay_minutes)} hint="Tiempo dentro del campus" loading={access.isLoading && !access.data} />
+              <StatCard label="Rechazos" value={formatInt(totalDenials)} hint="Accesos denegados" loading={access.isLoading && !access.data} />
+            </div>
+          </section>
 
-          <div className="grid gap-4 lg:grid-cols-2">
+          <section aria-labelledby="ops-overview" className="space-y-3">
+            <div className="flex items-center gap-2">
+              <ShieldAlert className="size-4 text-muted-foreground" aria-hidden />
+              <h2 id="ops-overview" className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+                Operación general
+              </h2>
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+              <StatCard label="Vehículos dentro" value={formatInt(vehicles.data?.vehicles_currently_inside)} hint="Estado actual" loading={vehicles.isLoading && !vehicles.data} />
+              <StatCard label="Intentos vehiculares" value={formatInt(vehicles.data?.access_attempts_count)} hint="En el rango" loading={vehicles.isLoading && !vehicles.data} />
+              <StatCard label="Alertas académicas" value={formatInt(attendance.data?.students_inside_but_absent_count)} hint="Dentro del campus pero ausentes" loading={attendance.isLoading && !attendance.data} />
+              <StatCard label="Ausencias" value={formatInt(attendance.data?.absences_count)} hint="En el rango" loading={attendance.isLoading && !attendance.data} />
+            </div>
+          </section>
+
+          {noActivity ? (
+            <EmptyState title="Sin actividad en el rango" description="No se registraron entradas ni salidas en el período seleccionado." />
+          ) : null}
+
+          <div className="grid gap-4 xl:grid-cols-3">
             <ChartCard
+              className="xl:col-span-2"
               title="Flujo por hora"
-              description={
-                peak
-                  ? `Hora pico: ${peak}`
-                  : "Entradas vs salidas por hora del día."
-              }
-              loading={isLoading}
+              description={busyLabel ? `Hora pico del rango: ${busyLabel}.` : "Entradas y salidas por hora."}
+              loading={access.isLoading && !access.data}
+              isEmpty={!access.isLoading && hours.every((p) => p.entries === 0 && p.exits === 0)}
             >
-              <HourlyFlowChart data={hours} busiest={data?.busiest_hour} />
+              <HourlyFlowChart data={hours} busiest={access.data?.busiest_hour} />
             </ChartCard>
 
             <ChartCard
-              title="Distribución por rol · ahora"
-              description="Estado en vivo, no depende del rango."
-              loading={isLoading}
-              isEmpty={!roles.length}
+              title="Distribución por rol"
+              description="Quiénes ingresaron en el rango."
+              loading={access.isLoading && !access.data}
+              isEmpty={!access.isLoading && roles.length === 0}
             >
               <RoleDistributionChart data={roles} />
             </ChartCard>
           </div>
 
-          {showDailyChart ? (
+          <div className="grid gap-4 xl:grid-cols-2">
             <ChartCard
               title="Entradas por día"
-              description="Agregado diario del rango seleccionado."
-              loading={isLoading}
-              isEmpty={!days.length}
+              description="Tendencia diaria de entradas."
+              loading={access.isLoading && !access.data}
+              isEmpty={!access.isLoading && days.length === 0}
             >
               <DailyEntriesChart data={days} />
             </ChartCard>
-          ) : null}
 
-          <div className="grid gap-4 lg:grid-cols-2">
             <ChartCard
-              title="Accesos por punto de acceso"
-              description="Los pasos vehiculares sin punto asignado no se cuentan aquí."
-              loading={isLoading}
-              isEmpty={!points.length}
+              title="Accesos por punto"
+              description="Puntos con mayor volumen."
+              loading={access.isLoading && !access.data}
+              isEmpty={!access.isLoading && points.length === 0}
             >
               <AccessPointChart data={points} />
             </ChartCard>
-
-            <ChartCard
-              title="Motivos de rechazo"
-              loading={isLoading}
-              isEmpty={!denial.length}
-            >
-              <DenialReasonsList data={denial} />
-            </ChartCard>
           </div>
 
-          <RecentEventsCard enabled={user?.role === "admin"} />
+          <div className="grid gap-4 xl:grid-cols-3">
+            <ChartCard
+              title="Resumen rápido"
+              description="Indicadores útiles para operación diaria."
+              loading={access.isLoading && !access.data}
+            >
+              <div className="space-y-4 text-sm">
+                <div className="flex items-start gap-3">
+                  <Clock3 className="mt-0.5 size-4 text-muted-foreground" aria-hidden />
+                  <div>
+                    <p className="font-medium">Permanencia promedio</p>
+                    <p className="text-muted-foreground">{formatMinutes(access.data?.average_stay_minutes)} por visita en el rango.</p>
+                  </div>
+                </div>
+                <div className="flex items-start gap-3">
+                  <CarFront className="mt-0.5 size-4 text-muted-foreground" aria-hidden />
+                  <div>
+                    <p className="font-medium">Acceso vehicular</p>
+                    <p className="text-muted-foreground">{formatInt(vehicles.data?.unauthorized_vehicles_count)} intentos no autorizados en el rango.</p>
+                  </div>
+                </div>
+                <div className="flex items-start gap-3">
+                  <ShieldAlert className="mt-0.5 size-4 text-muted-foreground" aria-hidden />
+                  <div>
+                    <p className="font-medium">Asistencia</p>
+                    <p className="text-muted-foreground">{formatInt(attendance.data?.late_arrivals_count)} llegadas tarde y {formatInt(attendance.data?.absences_count)} ausencias.</p>
+                  </div>
+                </div>
+              </div>
+            </ChartCard>
+
+            {(user?.role === "admin" || user?.role === "guard") ? (
+              <div className="xl:col-span-2">
+                <RecentEventsCard />
+              </div>
+            ) : null}
+          </div>
         </>
       )}
     </div>

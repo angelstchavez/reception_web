@@ -47,10 +47,14 @@ export function busiestHourLabel(
 }
 
 export function normalizeDays(
-  days: ReadonlyArray<{ date: string; count: number }> | null | undefined,
+  days:
+    | ReadonlyArray<{ date?: string; day?: string; count: number }>
+    | null
+    | undefined,
 ): DailyPoint[] {
   return [...(days ?? [])]
-    .map((d) => ({ day: d.date, entries: d.count }))
+    .map((d) => ({ day: d.day ?? d.date ?? "", entries: d.count ?? 0 }))
+    .filter((d) => Boolean(d.day))
     .sort((a, b) => a.day.localeCompare(b.day));
 }
 

@@ -16,3 +16,27 @@ export function useAccessMetrics(
     refreshInterval,
   });
 }
+
+export function useVehicleMetrics(
+  range: DateRange,
+  { refreshInterval }: { refreshInterval?: number } = {},
+) {
+  const key = ["metrics/vehicles", range.from, range.to] as const;
+  return useSWR(key, () => metricsService.getVehicleMetrics(range), {
+    keepPreviousData: true,
+    revalidateOnFocus: false,
+    refreshInterval,
+  });
+}
+
+export function useAttendanceMetrics(
+  range: DateRange,
+  { refreshInterval }: { refreshInterval?: number } = {},
+) {
+  const key = ["metrics/attendance", range.from, range.to] as const;
+  return useSWR(key, () => metricsService.getAttendanceMetrics(range), {
+    keepPreviousData: true,
+    revalidateOnFocus: false,
+    refreshInterval,
+  });
+}

@@ -41,7 +41,7 @@ export function DateRangePicker({
   onChange,
 }: {
   value: DateRange;
-  onChange: (range: DateRange) => void;
+  onChange: (range: DateRange, preset: RangePreset | "custom") => void;
 }) {
   const [open, setOpen] = useState(false);
 
@@ -56,7 +56,7 @@ export function DateRangePicker({
   }
 
   function applyPreset(preset: RangePreset) {
-    onChange(presetToRange(preset));
+    onChange(presetToRange(preset), preset);
     setOpen(false);
   }
 
@@ -99,10 +99,13 @@ export function DateRangePicker({
             selected={selected}
             onSelect={(range) => {
               if (!range?.from) return;
-              onChange({
-                from: fromDate(range.from),
-                to: range.to ? fromDate(range.to) : fromDate(range.from),
-              });
+              onChange(
+                {
+                  from: fromDate(range.from),
+                  to: range.to ? fromDate(range.to) : fromDate(range.from),
+                },
+                "custom",
+              );
             }}
             numberOfMonths={2}
             disabled={{ after: new Date() }}
