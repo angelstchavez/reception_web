@@ -20,6 +20,7 @@ async function loginAndSave(
   email: string,
   password: string,
   storagePath: string,
+  expectedUrl: string,
 ) {
   fs.mkdirSync(path.dirname(storagePath), { recursive: true });
 
@@ -27,7 +28,7 @@ async function loginAndSave(
   await page.getByLabel(/correo electrónico/i).fill(email);
   await page.getByLabel(/^contraseña$/i).fill(password);
   await page.getByRole("button", { name: /^iniciar sesión$/i }).click();
-  await page.waitForURL("**/dashboard", { timeout: 15_000 });
+  await page.waitForURL(expectedUrl, { timeout: 15_000 });
 
   await page.context().storageState({ path: storagePath });
 }
@@ -38,6 +39,7 @@ setup("autenticar como admin", async ({ page }) => {
     ensureEnv("E2E_ADMIN_EMAIL"),
     ensureEnv("E2E_ADMIN_PASSWORD"),
     ADMIN_STATE,
+    "**/dashboard",
   );
 });
 
@@ -47,5 +49,6 @@ setup("autenticar como guardia", async ({ page }) => {
     ensureEnv("E2E_GUARD_EMAIL"),
     ensureEnv("E2E_GUARD_PASSWORD"),
     GUARD_STATE,
+    "**/events",
   );
 });

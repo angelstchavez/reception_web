@@ -4,12 +4,14 @@ import userEvent from "@testing-library/user-event";
 
 const replaceMock = vi.fn();
 const refreshMock = vi.fn();
+const searchParamsGet = vi.fn();
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace: replaceMock, refresh: refreshMock }),
+  useSearchParams: () => ({ get: searchParamsGet }),
 }));
 
 const loginMock = vi.fn();
-vi.mock("@/components/providers/auth-provider", () => ({
+vi.mock("../auth-provider", () => ({
   useAuth: () => ({ login: loginMock }),
 }));
 
@@ -30,12 +32,14 @@ describe("LoginForm", () => {
     replaceMock.mockReset();
     refreshMock.mockReset();
     loginMock.mockReset();
+    searchParamsGet.mockReset();
+    searchParamsGet.mockReturnValue(null);
   });
 
-  it("envía email/contraseña y navega a /dashboard en éxito", async () => {
+  it("envía email/contraseña y navega al home del rol en éxito", async () => {
     // Arrange
     const user = userEvent.setup();
-    loginMock.mockResolvedValue(undefined);
+    loginMock.mockResolvedValue({ role: "admin" });
     render(<LoginForm />);
 
     // Act
@@ -79,7 +83,7 @@ describe("LoginForm", () => {
     );
   });
 
-  it("muestra mensaje de red para errores no-ApiError", async () => {
+  it("muestra mensaje de fallback para errores no-ApiError", async () => {
     // Arrange
     const user = userEvent.setup();
     loginMock.mockRejectedValue(new Error("Network Error"));
@@ -90,7 +94,7 @@ describe("LoginForm", () => {
 
     // Assert
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      /revisa tu conexión/i,
+      "No se pudo iniciar sesión.",
     );
   });
 

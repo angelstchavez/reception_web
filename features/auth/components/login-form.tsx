@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { AlertCircle, Eye, EyeOff, Loader2 } from "lucide-react";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -13,6 +13,7 @@ import { ApiError } from "@/lib/api/errors";
 import { cn } from "@/lib/utils";
 
 import { useAuth } from "../auth-provider";
+import { homeForRole } from "@/lib/auth/permissions";
 
 function loginErrorMessage(err: unknown): string {
   if (err instanceof ApiError) {
@@ -29,6 +30,7 @@ export function LoginForm({
   ...props
 }: React.ComponentProps<"div">) {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { login } = useAuth();
 
   const [email, setEmail] = useState("");
@@ -50,8 +52,12 @@ export function LoginForm({
     setError(null);
     setLoading(true);
     try {
-      await login(cleanEmail, password);
-      router.replace("/dashboard");
+      const me = await login(cleanEmail, password);
+      const next = searchParams.get("next");
+      const safeNext =
+        next && next.startsWith("/") && !next.startsWith("//") ? next : null;
+      const target = safeNext ?? homeForRole(me.role);
+      router.replace(target);
       router.refresh();
     } catch (err) {
       setError(loginErrorMessage(err));
