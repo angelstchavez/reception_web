@@ -45,11 +45,12 @@ export function buildAccessPointColumns({
   ];
 }
 
-export function AccessPointsTable(props: {
+export function AccessPointsTable({
+  data,
+  columns,
+}: {
   data: AccessPointRead[];
-  readersById: Map<string, ReaderRead>;
-  onEdit: (ap: AccessPointRead) => void;
-  onToggle: (ap: AccessPointRead) => void;
+  columns: DataTableColumns<AccessPointRead>;
 }) {
-  return <DataTable columns={buildAccessPointColumns(props)} data={props.data} emptyMessage="No hay puntos de acceso para los filtros actuales." />;
+  return <DataTable columns={columns} data={data} emptyMessage="No hay puntos de acceso para los filtros actuales." />;
 }

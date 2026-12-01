@@ -183,51 +183,51 @@ export function ReportsView() {
             <ErrorState error={access.error} onRetry={() => void access.mutate()} />
           ) : (
             <>
-              <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
-                <StatCard label="Personas dentro" value={formatInt(access.data?.people_currently_inside)} hint="Estado en vivo" loading={access.isLoading && !access.data} />
-                <StatCard label="Entradas" value={formatInt(totalEntries)} hint="En el rango" loading={access.isLoading && !access.data} />
-                <StatCard label="Salidas" value={formatInt(totalExits)} hint="En el rango" loading={access.isLoading && !access.data} />
+              <div className="grid gap-3 grid-cols-2 sm:grid-cols-3 xl:grid-cols-5">
+                <StatCard label="Personas dentro" value={formatInt(access.data?.people_currently_inside)} hint="En vivo" loading={access.isLoading && !access.data} />
+                <StatCard label="Entradas" value={formatInt(totalEntries)} hint="Rango" loading={access.isLoading && !access.data} />
+                <StatCard label="Salidas" value={formatInt(totalExits)} hint="Rango" loading={access.isLoading && !access.data} />
                 <StatCard label="Permanencia" value={formatMinutes(access.data?.average_stay_minutes)} hint="Promedio" loading={access.isLoading && !access.data} />
-                <StatCard label="Rechazos" value={formatInt(denials.reduce((a, p) => a + p.count, 0))} hint="En el rango" loading={access.isLoading && !access.data} />
+                <StatCard label="Rechazos" value={formatInt(denials.reduce((a, p) => a + p.count, 0))} hint="Rango" loading={access.isLoading && !access.data} />
               </div>
 
-              <ReportSection id="access-flow" title="Flujo por hora" description="Distribución de entradas y salidas por hora.">
-                <ChartCard loading={access.isLoading && !access.data} isEmpty={!access.isLoading && hours.every((h) => h.entries === 0 && h.exits === 0)}>
-                  <HourlyFlowChart data={hours} busiest={access.data?.busiest_hour} />
-                </ChartCard>
-              </ReportSection>
-
-              <div className="grid gap-6 xl:grid-cols-2">
-                <ReportSection id="access-days" title="Entradas por día" description="Tendencia diaria de ingresos.">
-                  <ChartCard loading={access.isLoading && !access.data} isEmpty={!access.isLoading && days.length === 0}>
-                    <DailyEntriesChart data={days} />
+              <div className="grid gap-4 xl:grid-cols-12">
+                <ReportSection id="access-flow" title="Flujo por hora" description="Entradas y salidas por hora." className="xl:col-span-8">
+                  <ChartCard loading={access.isLoading && !access.data} isEmpty={!access.isLoading && hours.every((h) => h.entries === 0 && h.exits === 0)}>
+                    <HourlyFlowChart data={hours} busiest={access.data?.busiest_hour} />
                   </ChartCard>
                 </ReportSection>
-                <ReportSection id="access-roles" title="Distribución por rol" description="Composición de usuarios que ingresaron.">
+
+                <ReportSection id="access-roles" title="Distribución por rol" description="Usuarios que ingresaron." className="xl:col-span-4">
                   <ChartCard loading={access.isLoading && !access.data} isEmpty={!access.isLoading && roles.length === 0}>
                     <RoleDistributionChart data={roles} />
                   </ChartCard>
                 </ReportSection>
-              </div>
 
-              <div className="grid gap-6 xl:grid-cols-3">
-                <ReportSection id="access-points" title="Accesos por punto" description="Puntos con mayor volumen.">
-                  <ChartCard className="xl:col-span-2" loading={access.isLoading && !access.data} isEmpty={!access.isLoading && points.length === 0}>
+                <ReportSection id="access-days" title="Entradas por día" description="Tendencia diaria de ingresos." className="xl:col-span-6">
+                  <ChartCard loading={access.isLoading && !access.data} isEmpty={!access.isLoading && days.length === 0}>
+                    <DailyEntriesChart data={days} />
+                  </ChartCard>
+                </ReportSection>
+
+                <ReportSection id="access-points" title="Accesos por punto" description="Puntos con mayor volumen." className="xl:col-span-6">
+                  <ChartCard loading={access.isLoading && !access.data} isEmpty={!access.isLoading && points.length === 0}>
                     <AccessPointChart data={points} />
                   </ChartCard>
                 </ReportSection>
-                <ReportSection id="access-denials" title="Motivos de rechazo" description="Razones de denegación más frecuentes.">
+
+                <ReportSection id="access-denials" title="Motivos de rechazo" description="Razones más frecuentes." className="xl:col-span-5">
                   <ChartCard loading={access.isLoading && !access.data}>
                     <DenialReasonsList data={denials} />
                   </ChartCard>
                 </ReportSection>
-              </div>
 
-              <ReportSection id="access-peaks" title="Horas pico" description="Top 5 horas con mayor actividad combinada.">
-                <ChartCard loading={access.isLoading && !access.data}>
-                  <PeakHoursTable hours={hours} />
-                </ChartCard>
-              </ReportSection>
+                <ReportSection id="access-peaks" title="Horas pico" description="Top 5 horas con mayor actividad." className="xl:col-span-7">
+                  <ChartCard loading={access.isLoading && !access.data}>
+                    <PeakHoursTable hours={hours} />
+                  </ChartCard>
+                </ReportSection>
+              </div>
             </>
           )}
         </TabsContent>
@@ -238,13 +238,13 @@ export function ReportsView() {
           ) : (
             <>
               <VehicleMetricsCards data={vehicles.data} loading={vehicles.isLoading && !vehicles.data} />
-              <div className="grid gap-6 xl:grid-cols-2">
-                <ReportSection id="vehicle-flow" title="Flujo vehicular por hora" description="Entradas y salidas de vehículos.">
+              <div className="grid gap-4 xl:grid-cols-12">
+                <ReportSection id="vehicle-flow" title="Flujo vehicular por hora" description="Entradas y salidas de vehículos." className="xl:col-span-7">
                   <ChartCard loading={vehicles.isLoading && !vehicles.data} isEmpty={!vehicles.isLoading && fillHours(vehicles.data?.entries_by_hour, vehicles.data?.exits_by_hour).every((h) => h.entries === 0 && h.exits === 0)}>
                     <HourlyFlowChart data={fillHours(vehicles.data?.entries_by_hour, vehicles.data?.exits_by_hour)} />
                   </ChartCard>
                 </ReportSection>
-                <ReportSection id="vehicle-types" title="Distribución por tipo" description="Tipos de vehículos detectados.">
+                <ReportSection id="vehicle-types" title="Distribución por tipo" description="Tipos de vehículos detectados." className="xl:col-span-5">
                   <ChartCard loading={vehicles.isLoading && !vehicles.data} isEmpty={!vehicles.isLoading && !(vehicles.data?.distribution_by_vehicle_type?.length ?? 0)}>
                     <VehicleTypeChart data={vehicles.data?.distribution_by_vehicle_type ?? []} />
                   </ChartCard>
@@ -271,36 +271,37 @@ export function ReportsView() {
                 </Alert>
               ) : null}
 
-              <ReportSection id="attendance-subjects" title="Asistencia por materia" description="Presentes vs matriculados acumulados por materia.">
-                <ChartCard loading={attendance.isLoading && !attendance.data}>
-                  <AttendanceRateTable rows={subjectRows} labelHeader="Materia" />
-                </ChartCard>
-              </ReportSection>
+              <div className="grid gap-4 xl:grid-cols-12">
+                <ReportSection id="attendance-subjects" title="Asistencia por materia" description="Presentes vs matriculados acumulados." className="xl:col-span-6">
+                  <ChartCard loading={attendance.isLoading && !attendance.data}>
+                    <AttendanceRateTable rows={subjectRows} labelHeader="Materia" />
+                  </ChartCard>
+                </ReportSection>
 
-              <div className="grid gap-6 xl:grid-cols-2">
-                <ReportSection id="attendance-groups" title="Asistencia por grupo" description="Rendimiento agregado por grupo.">
+                <ReportSection id="attendance-groups" title="Asistencia por grupo" description="Rendimiento agregado por grupo." className="xl:col-span-6">
                   <ChartCard loading={attendance.isLoading && !attendance.data}>
                     <AttendanceRateTable rows={groupRows} labelHeader="Grupo" />
                   </ChartCard>
                 </ReportSection>
-                <ReportSection id="attendance-teachers" title="Asistencia por docente" description="Rendimiento agregado por docente.">
+
+                <ReportSection id="attendance-teachers" title="Asistencia por docente" description="Rendimiento agregado por docente." className="xl:col-span-6">
                   <ChartCard loading={attendance.isLoading && !attendance.data}>
                     <AttendanceRateTable rows={teacherRows} labelHeader="Docente" />
                   </ChartCard>
                 </ReportSection>
+
+                <ReportSection id="attendance-students" title="Seguimiento por estudiante" description="Top 15 por tasa en el rango." className="xl:col-span-6">
+                  <ChartCard loading={attendance.isLoading && !attendance.data}>
+                    <AttendanceRateTable rows={studentRows} labelHeader="Estudiante" />
+                  </ChartCard>
+                </ReportSection>
+
+                <ReportSection id="attendance-low" title="Sesiones con baja asistencia" description="Sesiones que requieren atención." className="xl:col-span-12">
+                  <ChartCard loading={attendance.isLoading && !attendance.data}>
+                    <LowAttendanceTable rows={attendance.data?.low_attendance_sessions ?? []} />
+                  </ChartCard>
+                </ReportSection>
               </div>
-
-              <ReportSection id="attendance-students" title="Estudiantes con mayor seguimiento" description="Top 15 registros por tasa en el rango (presentes/matriculados acumulados).">
-                <ChartCard loading={attendance.isLoading && !attendance.data}>
-                  <AttendanceRateTable rows={studentRows} labelHeader="Estudiante" />
-                </ChartCard>
-              </ReportSection>
-
-              <ReportSection id="attendance-low" title="Sesiones con baja asistencia" description="Sesiones que requieren atención.">
-                <ChartCard loading={attendance.isLoading && !attendance.data}>
-                  <LowAttendanceTable rows={attendance.data?.low_attendance_sessions ?? []} />
-                </ChartCard>
-              </ReportSection>
             </>
           )}
         </TabsContent>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { AlertTriangle, ClipboardCheck } from "lucide-react";
 
 import { DataTable, type DataTableColumns } from "@/components/data/data-table";
@@ -25,20 +25,26 @@ export function AttendanceView() {
   const alerts = useAttendanceAlerts({ limit: 100, offset: 0 });
   const close = useCloseSession();
 
-  const eventCols: DataTableColumns<ClassAttendanceEventRead> = [
-    { id: "time", header: "Fecha", cell: ({ row }) => formatDateTime(row.original.scanned_at ?? row.original.occurred_on) },
-    { id: "type", header: "Tipo", cell: ({ row }) => CLASS_ATTENDANCE_EVENT_LABEL[row.original.event_type] },
-    { id: "student", header: "Estudiante", cell: ({ row }) => row.original.student_id?.slice(0, 8) ?? "—" },
-    { id: "block", header: "Bloque", cell: ({ row }) => row.original.schedule_block_id?.slice(0, 8) ?? "—" },
-    { id: "reason", header: "Motivo", cell: ({ row }) => row.original.reason ?? "—" },
-  ];
+  const eventCols = useMemo<DataTableColumns<ClassAttendanceEventRead>>(
+    () => [
+      { id: "time", header: "Fecha", cell: ({ row }) => formatDateTime(row.original.scanned_at ?? row.original.occurred_on) },
+      { id: "type", header: "Tipo", cell: ({ row }) => CLASS_ATTENDANCE_EVENT_LABEL[row.original.event_type] },
+      { id: "student", header: "Estudiante", cell: ({ row }) => row.original.student_id?.slice(0, 8) ?? "—" },
+      { id: "block", header: "Bloque", cell: ({ row }) => row.original.schedule_block_id?.slice(0, 8) ?? "—" },
+      { id: "reason", header: "Motivo", cell: ({ row }) => row.original.reason ?? "—" },
+    ],
+    [],
+  );
 
-  const alertCols: DataTableColumns<AttendanceAlertRead> = [
-    { id: "detected", header: "Detectada", cell: ({ row }) => formatDateTime(row.original.detected_at) },
-    { id: "occurred", header: "Fecha clase", cell: ({ row }) => row.original.occurred_on },
-    { id: "student", header: "Estudiante", cell: ({ row }) => row.original.student_id.slice(0, 8) },
-    { id: "block", header: "Bloque", cell: ({ row }) => row.original.schedule_block_id.slice(0, 8) },
-  ];
+  const alertCols = useMemo<DataTableColumns<AttendanceAlertRead>>(
+    () => [
+      { id: "detected", header: "Detectada", cell: ({ row }) => formatDateTime(row.original.detected_at) },
+      { id: "occurred", header: "Fecha clase", cell: ({ row }) => row.original.occurred_on },
+      { id: "student", header: "Estudiante", cell: ({ row }) => row.original.student_id.slice(0, 8) },
+      { id: "block", header: "Bloque", cell: ({ row }) => row.original.schedule_block_id.slice(0, 8) },
+    ],
+    [],
+  );
 
   async function onClose() {
     if (!sessionId.trim()) return;

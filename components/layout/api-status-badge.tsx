@@ -16,7 +16,8 @@ async function fetchHealth(): Promise<boolean> {
 
 export function ApiStatusBadge({ className }: { className?: string }) {
   const { data, isLoading } = useSWR<boolean>("api/health", fetchHealth, {
-    refreshInterval: 30_000,
+    refreshInterval: 60_000,
+    dedupingInterval: 30_000,
     revalidateOnFocus: false,
   });
 

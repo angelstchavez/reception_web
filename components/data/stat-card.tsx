@@ -21,24 +21,24 @@ export function StatCard({
   className?: string;
 }) {
   const body = (
-    <CardContent className="space-y-2 p-6">
+    <CardContent className="flex flex-col gap-1 p-4">
       <div className="flex items-center justify-between gap-2">
-        <p className="text-sm text-muted-foreground">{label}</p>
+        <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">{label}</p>
         {href ? (
           <ArrowUpRight
-            className="size-4 text-muted-foreground transition-transform group-hover/stat:-translate-y-0.5 group-hover/stat:translate-x-0.5"
+            className="size-3.5 text-muted-foreground transition-transform group-hover/stat:-translate-y-0.5 group-hover/stat:translate-x-0.5"
             aria-hidden
           />
         ) : null}
       </div>
       {loading ? (
-        <Skeleton className="h-9 w-24" />
+        <Skeleton className="h-7 w-16" />
       ) : (
-        <p className="text-3xl font-semibold tracking-tight tabular-nums">
+        <p className="text-xl font-semibold leading-none tracking-tight tabular-nums sm:text-2xl">
           {value}
         </p>
       )}
-      {hint ? <p className="text-xs text-muted-foreground">{hint}</p> : null}
+      {hint ? <p className="text-[11px] leading-tight text-muted-foreground">{hint}</p> : null}
     </CardContent>
   );
 
