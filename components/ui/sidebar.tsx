@@ -496,6 +496,7 @@ const sidebarMenuButtonVariants = cva(
   },
 );
 
+
 function SidebarMenuButton({
   render,
   isActive = false,
@@ -510,11 +511,19 @@ function SidebarMenuButton({
     tooltip?: string | React.ComponentProps<typeof TooltipContent>;
   } & VariantProps<typeof sidebarMenuButtonVariants>) {
   const { isMobile, state } = useSidebar();
+
   const comp = useRender({
     defaultTagName: "button",
     props: mergeProps<"button">(
       {
-        className: cn(sidebarMenuButtonVariants({ variant, size }), className),
+        className: cn(
+          sidebarMenuButtonVariants({ variant, size }),
+          "text-white/75 hover:bg-white/10 hover:text-white",
+          "data-active:bg-yellow-400 data-active:text-neutral-950",
+          "data-active:hover:bg-yellow-400 data-active:hover:text-neutral-950",
+          "[&>svg]:text-white/70 data-active:[&>svg]:text-neutral-950",
+          className,
+        ),
       },
       props,
     ),
@@ -549,6 +558,7 @@ function SidebarMenuButton({
     </Tooltip>
   );
 }
+
 
 function SidebarMenuAction({
   className,
@@ -663,6 +673,7 @@ function SidebarMenuSubItem({
   );
 }
 
+
 function SidebarMenuSubButton({
   render,
   size = "md",
@@ -679,7 +690,7 @@ function SidebarMenuSubButton({
     props: mergeProps<"a">(
       {
         className: cn(
-          "flex h-7 min-w-0 -translate-x-px items-center gap-2 overflow-hidden rounded-md px-2 text-sidebar-foreground ring-sidebar-ring outline-hidden group-data-[collapsible=icon]:hidden hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 active:bg-sidebar-accent active:text-sidebar-accent-foreground disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-[size=md]:text-sm data-[size=sm]:text-xs data-active:bg-sidebar-accent data-active:text-sidebar-accent-foreground [&>span:last-child]:truncate [&>svg]:size-4 [&>svg]:shrink-0 [&>svg]:text-sidebar-accent-foreground",
+          "flex h-7 min-w-0 -translate-x-px items-center gap-2 overflow-hidden rounded-md px-2 text-sidebar-foreground/75 ring-sidebar-ring outline-hidden transition-colors hover:bg-white/10 hover:text-white focus-visible:ring-2 data-active:bg-yellow-400 data-active:font-semibold data-active:text-neutral-950 data-active:hover:bg-yellow-400 data-active:hover:text-neutral-950 [&>span:last-child]:truncate [&>svg]:size-4 [&>svg]:shrink-0",
           className,
         ),
       },

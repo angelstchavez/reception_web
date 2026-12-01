@@ -35,6 +35,7 @@ export function AppSidebar({
 
   const items = React.useMemo(() => {
     if (!role) return [];
+
     return NAV_ITEMS.filter((item) =>
       (item.roles as readonly string[]).includes(role),
     ).map((item) => ({
@@ -51,25 +52,40 @@ export function AppSidebar({
     <Sidebar
       collapsible="icon"
       className={cn(
-        // Deja que el volcanic se vea (los tokens del tema siguen aplicando)
-        "[--sidebar:transparent]",
+        [
+          "dark",
+          "[--sidebar:oklch(0.12_0.009_145)]",
+          "[--sidebar-foreground:oklch(0.94_0.008_100)]",
+          "[--sidebar-accent:oklch(0.82_0.17_88)]",
+          "[--sidebar-accent-foreground:oklch(0.19_0.025_75)]",
+          "[--sidebar-border:oklch(1_0_0/10%)]",
+          "[--sidebar-ring:oklch(0.82_0.17_88)]",
+          "[--sidebar-primary:oklch(0.82_0.17_88)]",
+          "[--sidebar-primary-foreground:oklch(0.19_0.025_75)]",
+          "[--sidebar:transparent]",
+        ].join(" "),
         className,
       )}
       {...props}
     >
-      {/* Backdrop idéntico a AppBackdrop, pero en el espacio del sidebar */}
+      {/* Fondo Volcanic */}
       <div className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
-        <div className="absolute inset-0 bg-background dark:bg-[oklch(0.1_0.006_145)]" />
+        <div className="absolute inset-0 bg-[oklch(0.1_0.006_145)]" />
+
         <div
-          className="absolute inset-0 hidden dark:block dark:opacity-55"
-          style={{ maskImage: FADE, WebkitMaskImage: FADE }}
+          className="absolute inset-0 opacity-55"
+          style={{
+            maskImage: FADE,
+            WebkitMaskImage: FADE,
+          }}
         >
           <VolcanicOliveBackground vignette={false} grain={false} />
         </div>
-        <div className="absolute inset-0 hidden dark:block dark:bg-[linear-gradient(to_bottom,transparent_45%,oklch(0.07_0.004_145)_100%)]" />
+
+        <div className="absolute inset-0 bg-[linear-gradient(to_bottom,transparent_45%,oklch(0.07_0.004_145)_100%)]" />
       </div>
 
-      <div className="relative z-10 flex h-full w-full flex-col">
+      <div className="relative z-10 flex h-full w-full flex-col text-sidebar-foreground">
         <SidebarHeader>
           <SidebarMenu>
             <SidebarMenuItem>
@@ -77,13 +93,17 @@ export function AppSidebar({
                 size="lg"
                 tooltip="Recepción"
                 render={<Link href={home} />}
+                className="hover:bg-white/10 hover:text-white"
               >
-                <div className="flex aspect-square size-8 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-sm">
+                <div className="flex aspect-square size-8 shrink-0 items-center justify-center rounded-lg bg-[oklch(0.82_0.17_88)] text-[oklch(0.19_0.025_75)]">
                   <Building2 className="size-4" aria-hidden />
                 </div>
+
                 <div className="grid flex-1 text-left text-sm leading-tight">
-                  <span className="truncate font-semibold">Recepción</span>
-                  <span className="truncate text-xs text-muted-foreground">
+                  <span className="truncate font-semibold text-white">
+                    Recepción
+                  </span>
+                  <span className="truncate text-xs text-white/55">
                     Panel operativo
                   </span>
                 </div>
@@ -92,13 +112,13 @@ export function AppSidebar({
           </SidebarMenu>
         </SidebarHeader>
 
-        <SidebarSeparator className="mx-0" />
+        <SidebarSeparator className="mx-0 bg-white/10" />
 
-        <SidebarContent>
+        <SidebarContent className="text-white/75">
           <NavMain items={items} />
         </SidebarContent>
 
-        <SidebarSeparator className="mx-0" />
+        <SidebarSeparator className="mx-0 bg-white/10" />
 
         <SidebarFooter>
           <NavUser />
