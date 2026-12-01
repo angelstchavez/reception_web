@@ -56,6 +56,7 @@ export function AccessPointChart({ data }: { data: AccessPointSlice[] }) {
           fill="var(--color-count)"
           radius={[0, 4, 4, 0]}
           maxBarSize={22}
+          isAnimationActive={false}
         />
       </BarChart>
     </ChartContainer>

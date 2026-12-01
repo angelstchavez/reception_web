@@ -46,6 +46,7 @@ export function DailyEntriesChart({ data }: { data: DailyPoint[] }) {
           fill="var(--color-entries)"
           radius={[4, 4, 0, 0]}
           maxBarSize={32}
+          isAnimationActive={false}
         />
       </BarChart>
     </ChartContainer>

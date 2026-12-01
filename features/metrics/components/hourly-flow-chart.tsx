@@ -72,12 +72,14 @@ export function HourlyFlowChart({
           fill="var(--color-entries)"
           radius={[4, 4, 0, 0]}
           maxBarSize={18}
+          isAnimationActive={false}
         />
         <Bar
           dataKey="exits"
           fill="var(--color-exits)"
           radius={[4, 4, 0, 0]}
           maxBarSize={18}
+          isAnimationActive={false}
         />
         {busiestHour !== null ? (
           <ReferenceLine

@@ -50,6 +50,7 @@ export function RoleDistributionChart({ data }: { data: RolePoint[] }) {
               outerRadius={90}
               paddingAngle={2}
               stroke="none"
+              isAnimationActive={false}
             >
               {data.map((p) => (
                 <Cell
