@@ -232,7 +232,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * Consultar el estado de la credencial NFC vigente de quien llama (nunca el valor en bruto)
+         * @description Retorna la credencial vigente (`active` = fuera del campus, `used_for_entry` = dentro, esperando su escaneo de salida) o null cuando no hay ninguna: nunca se emitió, ya fue consumida por el escaneo de salida, venció, o está bloqueada/revocada. El cliente móvil la usa para saber cuándo pedir una credencial nueva con POST /users/me/card-credential.
+         */
+        get: operations["get_my_card_credential_users_me_card_credential_get"];
         put?: never;
         /**
          * Emitir la credencial NFC del usuario autenticado cuando ya es elegible
@@ -4244,6 +4248,33 @@ export interface operations {
             };
             /** @description access_expires_at no está en el futuro */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_my_card_credential_users_me_card_credential_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CardCredentialRead"] | null;
+                };
+            };
+            /** @description Token inválido o cuenta inactiva */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };

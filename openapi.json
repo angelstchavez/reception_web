@@ -557,6 +557,42 @@
       }
     },
     "/users/me/card-credential": {
+      "get": {
+        "tags": [
+          "users"
+        ],
+        "summary": "Consultar el estado de la credencial NFC vigente de quien llama (nunca el valor en bruto)",
+        "description": "Retorna la credencial vigente (`active` = fuera del campus, `used_for_entry` = dentro, esperando su escaneo de salida) o null cuando no hay ninguna: nunca se emitió, ya fue consumida por el escaneo de salida, venció, o está bloqueada/revocada. El cliente móvil la usa para saber cuándo pedir una credencial nueva con POST /users/me/card-credential.",
+        "operationId": "get_my_card_credential_users_me_card_credential_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/CardCredentialRead"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Response Get My Card Credential Users Me Card Credential Get"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token inválido o cuenta inactiva"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ]
+      },
       "post": {
         "tags": [
           "users"
